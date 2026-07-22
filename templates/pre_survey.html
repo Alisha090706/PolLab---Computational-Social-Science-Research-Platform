@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>PolLab — Pre-Survey</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:#0f0f0f;color:#e7e9ea;font-family:-apple-system,sans-serif;}
+select{background:#1f2937;border:1px solid #374151;border-radius:8px;padding:9px 12px;color:#e7e9ea;width:100%;font-size:14px;outline:none;}
+.scale-btn input{display:none;}
+.scale-btn div{padding:9px 4px;border-radius:8px;font-size:13px;font-weight:600;background:#1f2937;color:#9ca3af;transition:all .12s;cursor:pointer;}
+.scale-btn div.selected{background:#1d9bf0;color:#fff;}
+</style>
+</head>
+<body style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;">
+<div style="width:100%;max-width:540px;">
+
+  <div style="text-align:center;margin-bottom:24px;">
+    <div style="font-size:28px;font-weight:800;">Pol<span style="color:#1d9bf0;">.</span>Lab</div>
+    <div style="font-size:14px;color:#536471;margin-top:6px;">Please complete this short survey before you begin</div>
+  </div>
+
+  <div style="background:#16181c;border-radius:20px;padding:24px;border:1px solid #1f2937;">
+
+    <div style="font-size:16px;font-weight:700;margin-bottom:16px;">About you</div>
+
+    <div style="margin-bottom:14px;">
+      <label style="font-size:13px;color:#9ca3af;display:block;margin-bottom:6px;">Your display name <span style="color:#536471;">(what bots will call you)</span></label>
+      <input id="display_name" type="text" placeholder="e.g. Alisha" maxlength="50"
+        style="background:#1f2937;border:1px solid #374151;border-radius:8px;padding:9px 12px;color:#e7e9ea;width:100%;font-size:14px;outline:none;box-sizing:border-box;" />
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="font-size:13px;color:#9ca3af;display:block;margin-bottom:6px;">Age group</label>
+      <select id="age">
+        <option value="">Select...</option>
+        <option value="18-24">18–24</option>
+        <option value="25-34">25–34</option>
+        <option value="35-49">35–49</option>
+        <option value="50+">50+</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="font-size:13px;color:#9ca3af;display:block;margin-bottom:6px;">Gender</label>
+      <select id="gender">
+        <option value="">Select...</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+        <option value="nonbinary">Non-binary</option>
+        <option value="prefer_not">Prefer not to say</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="font-size:13px;color:#9ca3af;display:block;margin-bottom:6px;">Education level</label>
+      <select id="education">
+        <option value="">Select...</option>
+        <option value="high_school">High school / 12th</option>
+        <option value="bachelors">Bachelor's degree</option>
+        <option value="masters">Master's degree</option>
+        <option value="phd">PhD</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:24px;">
+      <label style="font-size:13px;color:#9ca3af;display:block;margin-bottom:6px;">Hours per day on social media</label>
+      <select id="sm_hours">
+        <option value="">Select...</option>
+        <option value="<1">Less than 1 hour</option>
+        <option value="1-2">1–2 hours</option>
+        <option value="2-4">2–4 hours</option>
+        <option value="4+">More than 4 hours</option>
+      </select>
+    </div>
+
+    <div style="border-top:1px solid #1f2937;padding-top:20px;margin-bottom:4px;">
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Topics you follow online</div>
+      <div style="font-size:12px;color:#536471;margin-bottom:14px;">Select all that apply</div>
+      <div id="topic-checkboxes" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px;"></div>
+
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Your general views</div>
+      <div style="font-size:12px;color:#536471;margin-bottom:20px;">1 = Strongly Disagree &nbsp;·&nbsp; 5 = Strongly Agree</div>
+      <div id="ubi-qs"></div>
+    </div>
+
+    <button onclick="submitSurvey()"
+      style="width:100%;background:#1d9bf0;color:#fff;border:none;border-radius:24px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;">
+      Continue to Platform →
+    </button>
+  </div>
+</div>
+
+<script>
+// Injected by Flask from active study template
+const TOPIC_CATEGORIES = {{ topic_categories | tojson }};
+const questions = {{ pre_questions | tojson }};
+
+// Render topic checkboxes
+const cbContainer = document.getElementById('topic-checkboxes');
+TOPIC_CATEGORIES.forEach(cat => {
+  const label = document.createElement('label');
+  label.style.cssText = 'display:flex;align-items:center;gap:6px;background:#1f2937;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:13px;color:#d1d5db;';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.name = 'topic_interest'; cb.value = cat;
+  cb.style.accentColor = '#1d9bf0';
+  label.appendChild(cb);
+  label.appendChild(document.createTextNode(cat));
+  cbContainer.appendChild(label);
+});
+
+const container = document.getElementById('ubi-qs');
+questions.forEach(([id, text]) => {
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'margin-bottom:20px;';
+
+  const p = document.createElement('p');
+  p.style.cssText = 'font-size:14px;color:#d1d5db;line-height:1.5;margin-bottom:10px;';
+  p.textContent = text;
+  wrapper.appendChild(p);
+
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;';
+
+  [1,2,3,4,5].forEach(n => {
+    const label = document.createElement('label');
+    label.className = 'scale-btn';
+    label.style.cssText = 'flex:1;text-align:center;cursor:pointer;';
+
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = id;
+    input.value = n;
+
+    const div = document.createElement('div');
+    div.textContent = n;
+
+    div.addEventListener('click', () => {
+      row.querySelectorAll('.scale-btn div').forEach(d => d.classList.remove('selected'));
+      input.checked = true;
+      div.classList.add('selected');
+    });
+
+    label.appendChild(input);
+    label.appendChild(div);
+    row.appendChild(label);
+  });
+
+  const legend = document.createElement('div');
+  legend.style.cssText = 'display:flex;justify-content:space-between;font-size:11px;color:#536471;margin-top:4px;';
+  legend.innerHTML = '<span>Strongly Disagree</span><span>Strongly Agree</span>';
+
+  wrapper.appendChild(row);
+  wrapper.appendChild(legend);
+  container.appendChild(wrapper);
+});
+
+async function submitSurvey(){
+  const opinions = {};
+  questions.forEach(([id]) => {
+    const v = document.querySelector(`input[name="${id}"]:checked`);
+    opinions[id] = v ? parseInt(v.value) : null;
+  });
+  // All 10 questions required for meaningful pre/post comparison
+  const topicInterests = Array.from(
+    document.querySelectorAll('input[name="topic_interest"]:checked')
+  ).map(cb => cb.value);
+
+  const res = await fetch('/pre-survey', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      display_name: document.getElementById('display_name').value.trim(),
+      age_group: document.getElementById('age').value,
+      gender: document.getElementById('gender').value,
+      education: document.getElementById('education').value,
+      social_media_hours: document.getElementById('sm_hours').value,
+      topic_interests: topicInterests,
+      opinions,
+    })
+  });
+  const data = await res.json();
+  window.location.href = data.redirect;
+}
+</script>
+</body>
+</html>

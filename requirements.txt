@@ -1,0 +1,12 @@
+# Core
+flask
+flask-sqlalchemy
+flask-login
+python-dotenv
+numpy
+
+# LLM Providers — install only what you use
+groq                  # free, recommended
+requests              # for ollama + gemini (built-in HTTP)
+# openai              # uncomment if using OpenAI
+# google-generativeai # uncomment if using Gemini SDK instead of raw HTTP

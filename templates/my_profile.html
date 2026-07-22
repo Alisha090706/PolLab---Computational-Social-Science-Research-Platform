@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>PolLab — My Profile</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{background:#0f0f0f;color:#e7e9ea;font-family:-apple-system,sans-serif;}</style>
+</head>
+<body style="max-width:600px;margin:0 auto;padding:16px;">
+
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+    <button onclick="history.back()" style="background:none;border:none;color:#9ca3af;font-size:22px;cursor:pointer;">←</button>
+    <div>
+      <div style="font-size:17px;font-weight:800;">Your Profile</div>
+      <div style="font-size:12px;color:#536471;">{{ posts|length }} post{{ 's' if posts|length != 1 else '' }}</div>
+    </div>
+  </div>
+
+  <!-- Profile header -->
+  <div style="background:#111827;border-radius:16px;padding:24px;margin-bottom:16px;border:1px solid #1f2937;">
+    <div style="width:72px;height:72px;border-radius:50%;background:#1d9bf0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;margin-bottom:14px;">U</div>
+    <div style="font-size:22px;font-weight:800;margin-bottom:2px;">You</div>
+    <div style="font-size:13px;color:#536471;margin-bottom:16px;">@participant</div>
+    <div style="display:flex;gap:20px;font-size:14px;">
+      <span><strong style="color:#e7e9ea;">{{ following_count }}</strong> <span style="color:#536471;">Following</span></span>
+      <span><strong style="color:#e7e9ea;">{{ posts|length }}</strong> <span style="color:#536471;">Posts</span></span>
+    </div>
+  </div>
+
+  <!-- Posts -->
+  <div style="font-size:17px;font-weight:800;margin-bottom:12px;padding-left:4px;">Posts</div>
+
+  {% if posts %}
+    {% for post in posts %}
+    <div style="border-bottom:1px solid #1f2937;padding:16px 4px;">
+      <div style="display:flex;gap:12px;">
+        <div style="width:40px;height:40px;border-radius:50%;background:#1d9bf0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;">U</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+            <span style="font-size:14px;font-weight:700;">You</span>
+            <span style="font-size:12px;color:#536471;">@participant</span>
+          </div>
+          <p style="font-size:15px;color:#e7e9ea;line-height:1.55;margin-bottom:8px;">{{ post.content }}</p>
+          <div style="font-size:12px;color:#536471;">{{ post.timestamp.strftime('%b %d, %Y · %H:%M') }}</div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="padding:40px;text-align:center;color:#536471;font-size:14px;">
+      You haven't posted anything yet.<br>
+      <a href="/platform" style="color:#1d9bf0;text-decoration:none;">Go post something</a>
+    </div>
+  {% endif %}
+
+  <div style="margin-top:24px;text-align:center;">
+    <a href="/platform" style="background:#1d9bf0;color:#fff;border-radius:24px;padding:10px 28px;font-size:14px;font-weight:700;text-decoration:none;">Back to Feed</a>
+  </div>
+
+</body>
+</html>

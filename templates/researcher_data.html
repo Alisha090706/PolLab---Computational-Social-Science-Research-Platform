@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>PolLab — Researcher Data</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:#0f0f0f;color:#e7e9ea;font-family:-apple-system,sans-serif;}
+table{width:100%;border-collapse:collapse;}
+th{background:#1f2937;padding:10px 12px;text-align:left;font-size:12px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+td{padding:10px 12px;font-size:13px;border-bottom:1px solid #1f2937;vertical-align:top;}
+tr:hover td{background:#111827;}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;}
+.pol{background:#f9188015;color:#f91880;border:1px solid #f9188030;}
+.mod{background:#1d9bf015;color:#1d9bf0;border:1px solid #1d9bf030;}
+.pro{background:#00ba7c15;color:#00ba7c;border:1px solid #00ba7c30;}
+.contra{background:#f9188015;color:#f91880;}
+.neutral-b{background:#1f2937;color:#9ca3af;}
+</style>
+</head>
+<body style="padding:24px;">
+
+<div style="max-width:1200px;margin:0 auto;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+    <div>
+      <div style="font-size:24px;font-weight:800;">Pol<span style="color:#1d9bf0;">.</span>Lab — Research Data</div>
+      <div style="font-size:13px;color:#536471;margin-top:4px;">{{ participants|length }} participants recorded</div>
+    </div>
+    <a href="/researcher/export?key=igdtuw2026"
+      style="background:#1d9bf0;color:#fff;border-radius:20px;padding:9px 20px;font-size:14px;font-weight:700;text-decoration:none;">
+      ↓ Export JSON
+    </a>
+  </div>
+
+  <!-- Summary cards -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;">
+    <div style="background:#16181c;border-radius:12px;padding:16px;border:1px solid #1f2937;">
+      <div style="font-size:28px;font-weight:800;color:#1d9bf0;">{{ participants|length }}</div>
+      <div style="font-size:12px;color:#536471;">Total participants</div>
+    </div>
+    <div style="background:#16181c;border-radius:12px;padding:16px;border:1px solid #1f2937;">
+      <div style="font-size:28px;font-weight:800;color:#00ba7c;">{{ participants|selectattr('post_survey')|list|length }}</div>
+      <div style="font-size:12px;color:#536471;">Completed survey</div>
+    </div>
+    <div style="background:#16181c;border-radius:12px;padding:16px;border:1px solid #1f2937;">
+      <div style="font-size:28px;font-weight:800;color:#f91880;">{{ participants|selectattr('condition','eq','polarized')|list|length }}</div>
+      <div style="font-size:12px;color:#536471;">Polarized condition</div>
+    </div>
+    <div style="background:#16181c;border-radius:12px;padding:16px;border:1px solid #1f2937;">
+      <div style="font-size:28px;font-weight:800;color:#7856ff;">{{ participants|selectattr('condition','eq','moderate')|list|length }}</div>
+      <div style="font-size:12px;color:#536471;">Moderate condition</div>
+    </div>
+  </div>
+
+  <!-- Participant table -->
+  <div style="background:#16181c;border-radius:16px;overflow:hidden;border:1px solid #1f2937;">
+    <table>
+      <thead>
+        <tr>
+          <th>Session</th>
+          <th>Condition</th>
+          <th>Bias</th>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>SM Hours</th>
+          <th>Pre-survey avg</th>
+          <th>Post-survey avg</th>
+          <th>Opinion Δ</th>
+          <th>Interactions</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in participants %}
+        {% set pre = p.get_pre_survey() %}
+        {% set post = p.get_post_survey() %}
+        {% set pre_ubi = pre.values()|list %}
+        {% set post_ubi = post.get('ubi',{}).values()|list %}
+        <tr>
+          <td style="font-family:monospace;font-size:11px;color:#536471;">{{ p.session_id[:8] }}…</td>
+          <td>
+            {% if p.condition == 'polarized' %}
+              <span class="badge pol">polarized</span>
+            {% else %}
+              <span class="badge mod">moderate</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.recommendation_bias == 'pro' %}
+              <span class="badge pro">pro</span>
+            {% elif p.recommendation_bias == 'contra' %}
+              <span class="badge contra">contra</span>
+            {% else %}
+              <span class="badge neutral-b">neutral</span>
+            {% endif %}
+          </td>
+          <td>{{ p.age_group or '—' }}</td>
+          <td>{{ p.gender or '—' }}</td>
+          <td>{{ p.social_media_hours or '—' }}</td>
+          <td>
+            {% if pre_ubi %}
+              {{ "%.2f"|format(pre_ubi|map('float')|sum / pre_ubi|length) }}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if post_ubi %}
+              {{ "%.2f"|format(post_ubi|map('float')|sum / post_ubi|length) }}
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-weight:700;">
+            {% if pre_ubi and post_ubi %}
+              {% set pre_avg = pre_ubi|map('float')|sum / pre_ubi|length %}
+              {% set post_avg = post_ubi|map('float')|sum / post_ubi|length %}
+              {% set delta = post_avg - pre_avg %}
+              <span style="color:{{ '#00ba7c' if delta > 0 else '#f91880' if delta < 0 else '#536471' }};">
+                {{ "%+.2f"|format(delta) }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ p.interactions|length }}</td>
+          <td>
+            {% if p.post_survey %}
+              <span style="color:#00ba7c;font-size:12px;">✓ Complete</span>
+            {% elif p.interaction_start %}
+              <span style="color:#f59e0b;font-size:12px;">⋯ In progress</span>
+            {% else %}
+              <span style="color:#536471;font-size:12px;">○ Started</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="11" style="text-align:center;padding:40px;color:#536471;">No participants yet. Share the study link to collect data.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:16px;font-size:12px;color:#374151;text-align:center;">
+    Access this page at /researcher/data?key=igdtuw2026 &nbsp;·&nbsp; Export full data at /researcher/export?key=igdtuw2026
+  </div>
+</div>
+</body>
+</html>

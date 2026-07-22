@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PolLab — New Study</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0a0f;color:#e7e9ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
+    .topbar{background:#13151a;border-bottom:1px solid #1f2937;padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .logo{font-size:20px;font-weight:900;letter-spacing:-0.5px}.logo span{color:#1d9bf0}
+    .back{color:#6b7280;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:6px}
+    .back:hover{color:#e7e9ea}
+    .main{max-width:760px;margin:0 auto;padding:40px 24px}
+    h1{font-size:26px;font-weight:800;margin-bottom:4px}
+    .sub{color:#6b7280;font-size:14px;margin-bottom:40px}
+    /* Steps */
+    .steps{display:flex;gap:0;margin-bottom:40px}
+    .step{flex:1;position:relative}
+    .step:not(:last-child)::after{content:'';position:absolute;top:14px;left:calc(50% + 20px);right:calc(-50% + 20px);height:1px;background:#1f2937;z-index:0}
+    .step-inner{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:1}
+    .step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#1f2937;color:#6b7280;border:1.5px solid #2d3748}
+    .step-num.active{background:#1d9bf0;color:#fff;border-color:#1d9bf0}
+    .step-num.done{background:#065f46;color:#34d399;border-color:#065f46}
+    .step-label{font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+    .step-label.active{color:#e7e9ea}
+    /* Sections */
+    .section{display:none}
+    .section.active{display:block}
+    .section-card{background:#13151a;border:1px solid #1f2937;border-radius:16px;padding:28px;margin-bottom:20px}
+    .section-card h2{font-size:18px;font-weight:700;margin-bottom:4px}
+    .section-card .desc{font-size:13px;color:#6b7280;margin-bottom:24px;line-height:1.6}
+    /* Study type cards */
+    .type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .type-card{border:2px solid #1f2937;border-radius:14px;padding:20px;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+    .type-card:hover{border-color:#2d3748;background:#1a1d24}
+    .type-card.selected{border-color:#1d9bf0;background:#1d9bf010}
+    .type-card input{display:none}
+    .type-icon{font-size:24px;margin-bottom:12px}
+    .type-name{font-size:14px;font-weight:700;margin-bottom:6px}
+    .type-desc{font-size:12px;color:#6b7280;line-height:1.5}
+    .type-tag{display:inline-block;background:#1f2937;border-radius:4px;padding:2px 7px;font-size:10px;color:#9ca3af;margin-top:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+    /* Guide box */
+    .guide-box{background:#0d1117;border:1px solid #1f2937;border-radius:12px;padding:20px;margin-top:20px;display:none}
+    .guide-box.visible{display:block}
+    .guide-title{font-size:14px;font-weight:700;margin-bottom:12px;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;font-size:11px}
+    .guide-row{display:grid;grid-template-columns:140px 1fr;gap:8px;margin-bottom:8px;font-size:13px}
+    .guide-key{color:#6b7280;font-weight:600}
+    .guide-val{color:#d1d5db;line-height:1.5}
+    /* Form fields */
+    label{font-size:13px;color:#9ca3af;display:block;margin-bottom:6px;margin-top:16px}
+    input[type=text],input[type=number],textarea,select{width:100%;background:#1c1f26;border:1.5px solid #2d3748;border-radius:10px;padding:11px 14px;color:#e7e9ea;font-size:14px;outline:none;transition:border-color .2s}
+    input[type=text]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:#1d9bf0}
+    textarea{resize:vertical;font-family:monospace}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #1f2937}
+    .toggle-row:last-child{border-bottom:none}
+    .toggle-label{font-size:14px;font-weight:600}
+    .toggle-sub{font-size:12px;color:#6b7280;margin-top:2px}
+    .toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+    .toggle input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#2d3748;border-radius:22px;cursor:pointer;transition:.2s}
+    .slider:before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+    input:checked + .slider{background:#1d9bf0}
+    input:checked + .slider:before{transform:translateX(18px)}
+    /* File drop */
+    .file-drop{border:2px dashed #2d3748;border-radius:12px;padding:32px;text-align:center;cursor:pointer;transition:border-color .2s;margin-top:8px}
+    .file-drop:hover{border-color:#1d9bf0}
+    .file-drop input{display:none}
+    .file-drop-title{font-size:14px;font-weight:600;margin-bottom:4px}
+    .file-drop-sub{font-size:12px;color:#6b7280}
+    .format-hint{background:#0d1117;border:1px solid #1f2937;border-radius:8px;padding:12px;font-size:11px;color:#6b7280;font-family:monospace;margin-top:10px;line-height:1.7}
+    .preview-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+    .preview-table th{text-align:left;padding:6px 10px;background:#1f2937;color:#9ca3af;font-weight:600}
+    .preview-table td{padding:6px 10px;border-top:1px solid #1f2937;color:#d1d5db}
+    .tag-hate{color:#f87171}.tag-counter{color:#34d399}.tag-neutral{color:#9ca3af}
+    .tag-positive{color:#34d399}.tag-negative{color:#f87171}
+    /* Buttons */
+    .btn-row{display:flex;gap:12px;margin-top:28px}
+    .btn-primary{background:#1d9bf0;color:#fff;border:none;border-radius:10px;padding:12px 28px;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s}
+    .btn-primary:hover{background:#1a8cd8}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+    .btn-ghost{background:transparent;color:#e7e9ea;border:1.5px solid #2d3748;border-radius:10px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer}
+    .btn-ghost:hover{background:#1f2937}
+    .msg{padding:12px 16px;border-radius:10px;font-size:13px;margin-top:16px;display:none}
+    .msg.error{background:#7f1d1d30;color:#f87171;border:1px solid #7f1d1d}
+    .msg.success{background:#065f4630;color:#34d399;border:1px solid #065f46}
+    .requires-seed{display:none}
+    .requires-target{display:none}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">Pol<span>Lab</span></div>
+  <a href="/researcher/dashboard" class="back">Back to Dashboard</a>
+</div>
+
+<div class="main">
+  <h1>Create New Study</h1>
+  <p class="sub">Set up your research study in a few steps. No coding required.</p>
+
+  <!-- Step indicators -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-inner">
+        <div class="step-num active" id="snum-1">1</div>
+        <div class="step-label active" id="slbl-1">Study Type</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-inner">
+        <div class="step-num" id="snum-2">2</div>
+        <div class="step-label" id="slbl-2">Configure</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-inner">
+        <div class="step-num" id="snum-3">3</div>
+        <div class="step-label" id="slbl-3">Your Data</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-inner">
+        <div class="step-num" id="snum-4">4</div>
+        <div class="step-label" id="slbl-4">Launch</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 1: Study Type -->
+  <div class="section active" id="step-1">
+    <div class="section-card">
+      <h2>What do you want to study?</h2>
+      <p class="desc">Each study type comes with pre-configured agent behavior, survey questions, and result metrics. You can customize everything in the next steps.</p>
+
+      <div class="type-grid">
+        <label class="type-card" id="card-polarization" onclick="selectType('polarization')">
+          <input type="radio" name="study_type" value="polarization"/>
+          <div class="type-icon">--</div>
+          <div class="type-name">Online Polarization</div>
+          <div class="type-desc">Study how algorithmically curated feeds drive ideological polarization and echo chamber formation.</div>
+          <div class="type-tag">No data needed</div>
+        </label>
+        <label class="type-card" id="card-hate_speech" onclick="selectType('hate_speech')">
+          <input type="radio" name="study_type" value="hate_speech"/>
+          <div class="type-icon">--</div>
+          <div class="type-name">Hate Speech</div>
+          <div class="type-desc">Study how exposure to hate speech and counter-speech affects desensitization, emotional response, and engagement.</div>
+          <div class="type-tag">Upload your data</div>
+        </label>
+        <label class="type-card" id="card-sentiment_analysis" onclick="selectType('sentiment_analysis')">
+          <input type="radio" name="study_type" value="sentiment_analysis"/>
+          <div class="type-icon">--</div>
+          <div class="type-name">Sentiment Analysis</div>
+          <div class="type-desc">Study how social media content shifts participant sentiment toward a brand, politician, product, or event.</div>
+          <div class="type-tag">Upload your data</div>
+        </label>
+        <label class="type-card" id="card-misinformation" onclick="selectType('misinformation')">
+          <input type="radio" name="study_type" value="misinformation"/>
+          <div class="type-icon">--</div>
+          <div class="type-name">Misinformation Spread</div>
+          <div class="type-desc">Study how exposure to unverified or false claims versus fact-checked corrections affects belief accuracy and trust.</div>
+          <div class="type-tag">Upload your data</div>
+        </label>
+        <label class="type-card" id="card-moral_contagion" onclick="selectType('moral_contagion')">
+          <input type="radio" name="study_type" value="moral_contagion"/>
+          <div class="type-icon">--</div>
+          <div class="type-name">Moral &amp; Emotional Contagion</div>
+          <div class="type-desc">Study whether morally outraged content spreads anger faster than neutral content and drives pile-on behavior.</div>
+          <div class="type-tag">No data needed</div>
+        </label>
+      </div>
+
+      <!-- Guide box — shown after selecting a study type -->
+      <div class="guide-box" id="guide-box">
+        <div class="guide-title">What to expect with this study</div>
+        <div id="guide-content"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="step1-next" onclick="goStep(2)" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: Configure -->
+  <div class="section" id="step-2">
+    <div class="section-card">
+      <h2>Configure your study</h2>
+      <p class="desc">Set the basic parameters for your simulation. You can leave defaults if you are not sure.</p>
+
+      <label>Study name (for your reference)</label>
+      <input type="text" id="study_name" placeholder="e.g. Pilot study — hate speech June 2025"/>
+
+      <div id="target-entity-field" class="requires-target">
+        <label>Target entity <span style="color:#f87171">*</span></label>
+        <input type="text" id="target_entity" placeholder="e.g. Apple, PM Modi, ChatGPT, IPL 2025"/>
+        <p style="font-size:12px;color:#6b7280;margin-top:4px">This name appears in all survey questions and agent prompts.</p>
+      </div>
+
+      <label>Number of agents (bots)</label>
+      <input type="number" id="n_agents" value="10" min="5" max="30"/>
+      <p style="font-size:12px;color:#6b7280;margin-top:4px">Recommended: 10-15. More agents means richer conversations but longer simulation time.</p>
+
+      <label>Simulation iterations</label>
+      <input type="number" id="n_iterations" value="5" min="1" max="20"/>
+      <p style="font-size:12px;color:#6b7280;margin-top:4px">Each iteration represents a round of bot activity before participants join. Recommended: 5.</p>
+    </div>
+
+    <div class="section-card">
+      <h2>Cognitive architecture</h2>
+      <p class="desc">These modules make bots more psychologically realistic. Enable them for richer agent behavior, or leave off to replicate the base architecture.</p>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Personality Module</div>
+          <div class="toggle-sub">Each bot gets unique Big Five personality traits that shape how they communicate.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="use_personality" checked/><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Memory Module</div>
+          <div class="toggle-sub">Bots remember past interactions with specific users and reference that history.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="use_memory" checked/><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Emotion Module</div>
+          <div class="toggle-sub">Bots develop emotional states (anger, trust, fear, confidence) that evolve over interactions.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="use_emotion" checked/><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Cognitive Bias Module</div>
+          <div class="toggle-sub">Bots exhibit confirmation bias, negativity bias, and in-group bias when processing content.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="use_bias" checked/><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Behavior Controller</div>
+          <div class="toggle-sub">All behavioral decisions are made in code before the LLM writes any text.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="use_controller" checked/><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goStep(1)">Back</button>
+      <button class="btn-primary" onclick="goStep(3)">Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Data Upload -->
+  <div class="section" id="step-3">
+    <div class="section-card" id="seed-upload-card">
+      <h2>Upload your data</h2>
+      <p class="desc" id="upload-desc">Upload real posts to ground the simulation in authentic content. Bots will generate new content in the style of your data, and your seed posts will appear directly in participants' feeds.</p>
+
+      <div class="file-drop" onclick="document.getElementById('csv-upload').click()">
+        <input type="file" id="csv-upload" accept=".csv,.txt" onchange="handleCSV(this)"/>
+        <div class="file-drop-title">Click to upload or drag and drop</div>
+        <div class="file-drop-sub">CSV file, max 5MB</div>
+      </div>
+
+      <div class="format-hint" id="format-hint"></div>
+
+      <div id="preview-area" style="display:none">
+        <p style="font-size:13px;color:#9ca3af;margin-top:16px;margin-bottom:8px" id="preview-label"></p>
+        <table class="preview-table" id="preview-table">
+          <thead><tr><th>#</th><th>Content</th><th>Type</th></tr></thead>
+          <tbody id="preview-body"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:24px">
+        <label>Or paste posts directly (one per line with prefix)</label>
+        <textarea id="seed-text" rows="5" placeholder="[hate] Example hostile post here...&#10;[counter] This challenges it...&#10;[neutral] Just a normal post"></textarea>
+        <p style="font-size:12px;color:#6b7280;margin-top:4px" id="paste-hint"></p>
+      </div>
+    </div>
+
+    <div class="section-card" id="no-seed-card" style="display:none">
+      <h2>No data upload needed</h2>
+      <p class="desc">This study type does not require you to provide data. Bots will generate their own content using the LLM based on the configured topic categories and engagement style settings.</p>
+      <p style="font-size:13px;color:#6b7280">You can proceed directly to the next step.</p>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goStep(2)">Back</button>
+      <button class="btn-primary" onclick="goStep(4)">Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Launch -->
+  <div class="section" id="step-4">
+    <div class="section-card">
+      <h2>Ready to launch</h2>
+      <p class="desc">Review your study configuration and click Launch. The simulation will run in the background. When it's ready, you'll get a participant link to share.</p>
+
+      <div id="summary" style="font-size:14px;line-height:2;color:#d1d5db"></div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goStep(3)">Back</button>
+      <button class="btn-primary" id="launch-btn" onclick="launch()">Launch Study</button>
+    </div>
+
+    <!-- Progress shown after launch -->
+    <div id="progress-box" style="display:none;margin-top:24px">
+      <div class="section-card">
+        <h2 id="progress-title">Running simulation...</h2>
+        <p class="desc" id="progress-msg">This usually takes 2-5 minutes depending on the number of agents and iterations.</p>
+        <div style="background:#1f2937;border-radius:8px;height:8px;margin-top:16px;overflow:hidden">
+          <div id="progress-bar" style="height:100%;background:#1d9bf0;width:0%;transition:width 1s;border-radius:8px"></div>
+        </div>
+        <p style="font-size:12px;color:#6b7280;margin-top:8px" id="progress-pct">0%</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedType = null;
+let csvData = null;
+let parsedRows = [];
+let studyId = null;
+
+const GUIDES = {
+  polarization: [
+    ['What bots do', 'Bots post about varied topics based on personal interest profiles. Some are highly opinionated and confrontational, others are passive and agreeable.'],
+    ['Experimental conditions', '2 polarization levels (high vs low) x 3 feed bias conditions (supportive / balanced / challenging) = 6 conditions, randomly assigned.'],
+    ['What is measured', "Opinion shift on social media attitudes, echo chamber perception, how often participant felt their feed was one-sided, platform realism."],
+    ['Who should use this', 'Researchers studying filter bubbles, echo chambers, opinion formation, and recommendation algorithm effects.'],
+    ['Data needed', 'None. The LLM generates all content freely.'],
+  ],
+  hate_speech: [
+    ['What bots do', 'Some bots post hostile, provocative content using us-vs-them framing. Others actively challenge hate speech. Others post normally as bystanders.'],
+    ['Experimental conditions', 'High vs low hate exposure x feed skewed toward hate / balanced / counter-speech = 6 conditions.'],
+    ['What is measured', 'Desensitization (pre vs post), discomfort, urge to respond, perception of feed bias toward hate, human-likeness of accounts.'],
+    ['Who should use this', 'Researchers studying content moderation, hate speech normalization, counter-speech effectiveness, and platform design.'],
+    ['Data needed', 'Upload real hate posts and counter-speech posts from your dataset. The more real examples you provide, the more realistic the simulation. Format: CSV with columns "content,type" where type is hate, counter, or neutral.'],
+  ],
+  sentiment_analysis: [
+    ['What bots do', 'Bots post positive, negative, or neutral content about your chosen target entity (brand, politician, product, event).'],
+    ['Experimental conditions', 'High vs moderate sentiment polarization x feed skewed positive / balanced / negative = 6 conditions.'],
+    ['What is measured', "Participant's sentiment toward the target entity before and after, trust shift, recommendation intent shift, perceived feed bias."],
+    ['Who should use this', 'Researchers in marketing, political science, or PR studying how social media content shapes public opinion about specific entities.'],
+    ['Data needed', 'Upload real posts about your target entity (e.g. real tweets about your brand). Label them positive, negative, or neutral. Format: CSV with columns "content,type" where type is positive, negative, or neutral.'],
+  ],
+  misinformation: [
+    ['What bots do', 'Some bots share unverified or false claims without checking sources. Others actively fact-check and correct claims with cited sources. Others post normally as casual sharers.'],
+    ['Experimental conditions', 'High vs low misinformation exposure x feed skewed toward false claims / balanced / fact-checks = 6 conditions.'],
+    ['What is measured', 'Belief accuracy shift (pre vs post), trust in sources, false-claim engagement rate, fact-check engagement rate, human-likeness of accounts.'],
+    ['Who should use this', 'Researchers studying misinformation spread, fact-checking effectiveness, media literacy, and platform content policy.'],
+    ['Data needed', 'Upload real false claims and real fact-check corrections from your dataset. The more real examples you provide, the more realistic the simulation. Format: CSV with columns "content,type" where type is false, correction, or neutral.'],
+  ],
+  moral_contagion: [
+    ['What bots do', 'Some bots amplify moral outrage with condemning, emotionally charged language and encourage piling on. Others calmly de-escalate or add context. Others react as mild, ordinary bystanders.'],
+    ['Experimental conditions', 'High vs low outrage exposure x feed skewed toward outrage / mixed-tone / calming content = 6 conditions.'],
+    ['What is measured', 'Emotional intensity shift (pre vs post), pile-on rate, outrage-content engagement rate, de-escalation engagement rate, human-likeness of accounts.'],
+    ['Who should use this', 'Researchers studying moral contagion, online outrage dynamics, cancel culture, and collective condemnation behavior.'],
+    ['Data needed', 'None. The LLM generates all content freely — this studies the general contagion mechanism, not a specific real-world corpus.'],
+  ],
+};
+
+const FORMAT_HINTS = {
+  hate_speech: `Expected CSV format:\ncontent,type\n"This community is ruining everything",hate\n"Hate speech like this must be called out",counter\n"Had a good day today",neutral`,
+  sentiment_analysis: `Expected CSV format:\ncontent,type\n"This product changed my life",positive\n"Worst purchase I ever made",negative\n"Just saw the new ad",neutral`,
+  misinformation: `Expected CSV format:\ncontent,type\n"Doctors are hiding this simple trick",false\n"That claim is false, here's the verified source",correction\n"Just had coffee, nice morning",neutral`,
+};
+
+const PASTE_HINTS = {
+  hate_speech: 'Prefixes: [hate] [counter] [neutral]',
+  sentiment_analysis: 'Prefixes: [positive] [negative] [neutral]',
+  misinformation: 'Prefixes: [false] [correction] [neutral]',
+};
+
+function selectType(type) {
+  selectedType = type;
+  document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('card-' + type).classList.add('selected');
+  document.getElementById('step1-next').disabled = false;
+
+  // Show guide
+  const guide = GUIDES[type];
+  const box = document.getElementById('guide-box');
+  const content = document.getElementById('guide-content');
+  content.innerHTML = guide.map(([k,v]) =>
+    `<div class="guide-row"><div class="guide-key">${k}</div><div class="guide-val">${v}</div></div>`
+  ).join('');
+  box.classList.add('visible');
+}
+
+function goStep(n) {
+  // Validate step 2 for sentiment
+  if (n === 3 && selectedType === 'sentiment_analysis') {
+    const te = document.getElementById('target_entity').value.trim();
+    if (!te) { alert('Please enter a target entity for the sentiment analysis study.'); return; }
+  }
+
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+
+  // Update step indicators
+  for (let i = 1; i <= 4; i++) {
+    const num = document.getElementById('snum-' + i);
+    const lbl = document.getElementById('slbl-' + i);
+    if (i < n) { num.className = 'step-num done'; num.textContent = 'OK'; }
+    else if (i === n) { num.className = 'step-num active'; num.textContent = i; lbl.className = 'step-label active'; }
+    else { num.className = 'step-num'; num.textContent = i; lbl.className = 'step-label'; }
+  }
+
+  // Step 2: show/hide target entity
+  if (n === 2) {
+    const needsTarget = selectedType === 'sentiment_analysis';
+    document.querySelectorAll('.requires-target').forEach(el => el.style.display = needsTarget ? 'block' : 'none');
+  }
+
+  // Step 3: show/hide upload card
+  if (n === 3) {
+    const NO_SEED_TYPES = ['polarization', 'moral_contagion'];
+    const needsSeed = !NO_SEED_TYPES.includes(selectedType);
+    document.getElementById('seed-upload-card').style.display = needsSeed ? 'block' : 'none';
+    document.getElementById('no-seed-card').style.display = needsSeed ? 'none' : 'block';
+    if (needsSeed) {
+      document.getElementById('format-hint').textContent = FORMAT_HINTS[selectedType] || '';
+      document.getElementById('paste-hint').textContent = PASTE_HINTS[selectedType] || '';
+      const uploadDesc = {
+        hate_speech: 'Upload real hate posts and counter-speech posts from your dataset. The platform will inject these directly into the feed and use them as style examples for bot content generation.',
+        sentiment_analysis: 'Upload real posts about your target entity. These will appear in the feed and ground the LLM content generation in authentic language patterns.',
+        misinformation: 'Upload real false claims and real fact-check corrections from your dataset. The platform will inject these directly into the feed and use them as style examples for bot content generation.',
+      };
+      document.getElementById('upload-desc').textContent = uploadDesc[selectedType] || '';
+    }
+  }
+
+  // Step 4: build summary
+  if (n === 4) {
+    const TYPE_LABELS_MAP = {polarization:'Online Polarization', hate_speech:'Hate Speech', sentiment_analysis:'Sentiment Analysis', misinformation:'Misinformation Spread', moral_contagion:'Moral & Emotional Contagion'};
+    const name = document.getElementById('study_name').value.trim() || '(untitled)';
+    const te   = document.getElementById('target_entity')?.value?.trim() || '';
+    const na   = document.getElementById('n_agents').value;
+    const ni   = document.getElementById('n_iterations').value;
+    const layers = ['personality','memory','emotion','bias','controller']
+      .filter(l => document.getElementById('use_'+l).checked)
+      .map(l => l.charAt(0).toUpperCase() + l.slice(1));
+
+    document.getElementById('summary').innerHTML = `
+      <div style="display:grid;grid-template-columns:160px 1fr;gap:6px">
+        <span style="color:#6b7280">Study type</span><span id="summary-type"></span>
+        <span style="color:#6b7280">Study name</span><span>${name}</span>
+        ${te ? `<span style="color:#6b7280">Target entity</span><span>${te}</span>` : ''}
+        <span style="color:#6b7280">Agents</span><span>${na}</span>
+        <span style="color:#6b7280">Iterations</span><span>${ni}</span>
+        <span style="color:#6b7280">Cognitive layers</span><span>${layers.length ? layers.join(', ') : 'None (baseline mode)'}</span>
+        <span style="color:#6b7280">Seed posts</span><span>${parsedRows.length > 0 ? parsedRows.length + ' posts uploaded' : (document.getElementById('seed-text').value.trim() ? 'Pasted posts provided' : 'None')}</span>
+      </div>
+    `;
+    // Set study type label separately to avoid Jinja2/JS conflict
+    document.getElementById('summary-type').textContent = TYPE_LABELS_MAP[selectedType] || selectedType;
+  }
+}
+
+function handleCSV(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    csvData = e.target.result;
+    const lines = csvData.split('\n').filter(l => l.trim());
+    const header = lines[0].toLowerCase();
+    const rows = lines.slice(1).map(l => {
+      const parts = l.match(/(".*?"|[^,]+)/g) || [];
+      const content = (parts[0] || '').replace(/^"|"$/g,'').trim();
+      const type    = (parts[1] || 'neutral').replace(/^"|"$/g,'').trim().toLowerCase();
+      return { content, type };
+    }).filter(r => r.content);
+    parsedRows = rows;
+    showPreview(rows);
+  };
+  reader.readAsText(file);
+}
+
+function showPreview(rows) {
+  const area = document.getElementById('preview-area');
+  const body = document.getElementById('preview-body');
+  const label = document.getElementById('preview-label');
+  label.textContent = `Preview — ${rows.length} posts loaded`;
+  body.innerHTML = rows.slice(0, 8).map((r, i) => {
+    const cls = {hate:'tag-hate',counter:'tag-counter',neutral:'tag-neutral',positive:'tag-positive',negative:'tag-negative'}[r.type] || '';
+    return `<tr><td>${i+1}</td><td>${r.content.slice(0,80)}${r.content.length>80?'...':''}</td><td class="${cls}">${r.type}</td></tr>`;
+  }).join('');
+  if (rows.length > 8) {
+    body.innerHTML += `<tr><td colspan="3" style="color:#6b7280;text-align:center">... and ${rows.length-8} more</td></tr>`;
+  }
+  area.style.display = 'block';
+}
+
+function parseSeedText(text) {
+  const prefixMap = { '[hate]':'hate','[counter]':'counter','[neutral]':'neutral',
+                      '[positive]':'positive','[negative]':'negative' };
+  return text.split('\n').map(line => {
+    line = line.trim();
+    if (!line) return null;
+    for (const [prefix, type] of Object.entries(prefixMap)) {
+      if (line.toLowerCase().startsWith(prefix)) {
+        return { content: line.slice(prefix.length).trim(), type };
+      }
+    }
+    return { content: line, type: 'neutral' };
+  }).filter(Boolean);
+}
+
+async function launch() {
+  const btn = document.getElementById('launch-btn');
+  btn.disabled = true;
+  btn.textContent = 'Launching...';
+
+  const seedText = document.getElementById('seed-text').value.trim();
+  let seedPosts = parsedRows.length > 0 ? parsedRows : parseSeedText(seedText);
+
+  const payload = {
+    study_type:      selectedType,
+    study_name:      document.getElementById('study_name').value.trim(),
+    target_entity:   document.getElementById('target_entity')?.value?.trim() || null,
+    n_agents:        parseInt(document.getElementById('n_agents').value) || 10,
+    n_iterations:    parseInt(document.getElementById('n_iterations').value) || 5,
+    use_personality: document.getElementById('use_personality').checked,
+    use_memory:      document.getElementById('use_memory').checked,
+    use_emotion:     document.getElementById('use_emotion').checked,
+    use_bias:        document.getElementById('use_bias').checked,
+    use_controller:  document.getElementById('use_controller').checked,
+    seed_posts:      seedPosts,
+  };
+
+  try {
+    const res  = await fetch('/researcher/api/create-study', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.error) {
+      showMsg('error', data.error);
+      btn.disabled = false; btn.textContent = 'Launch Study';
+      return;
+    }
+    studyId = data.study_id;
+    document.getElementById('launch-btn').style.display = 'none';
+    document.getElementById('progress-box').style.display = 'block';
+    pollProgress();
+  } catch(e) {
+    showMsg('error', 'Request failed: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Launch Study';
+  }
+}
+
+async function pollProgress() {
+  if (!studyId) return;
+  const res  = await fetch('/researcher/api/study-status/' + studyId);
+  const data = await res.json();
+  const pct  = data.progress || 0;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-msg').textContent = data.status_message || '';
+
+  if (data.status === 'ready') {
+    document.getElementById('progress-title').textContent = 'Simulation complete!';
+    document.getElementById('progress-bar').style.background = '#34d399';
+    setTimeout(() => { window.location = '/researcher/study/' + studyId; }, 1500);
+  } else if (data.status === 'failed') {
+    document.getElementById('progress-title').textContent = 'Simulation failed';
+    document.getElementById('progress-bar').style.background = '#f87171';
+    document.getElementById('progress-msg').textContent = data.status_message || 'An error occurred.';
+  } else {
+    setTimeout(pollProgress, 3000);
+  }
+}
+
+function showMsg(type, text) {
+  const msg = document.getElementById('msg');
+  msg.className = 'msg ' + type;
+  msg.textContent = text;
+  msg.style.display = 'block';
+}
+</script>
+</body>
+</html>

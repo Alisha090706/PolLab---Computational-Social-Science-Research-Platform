@@ -1,0 +1,70 @@
+# ── Secrets ───────────────────────────────────────────────────────
+.env
+*.env
+
+# ── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ── Virtual environments ─────────────────────────────────────────
+venv/
+env/
+ENV/
+.venv/
+
+# ── Flask / SQLAlchemy ───────────────────────────────────────────
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Exported research data (regeneratable from the DB, may contain
+#    participant data — don't commit these) ────────────────────────
+# Matches the researcher dashboard's export filenames exactly:
+#   pollab_study_<id>_<type>.csv
+#   pollab_study_<id>_<type>.json
+#   pollab_study_<id>_<type>_bot_content.json
+pollab_study_*.csv
+pollab_study_*.json
+outputs/
+exports/
+
+# NOTE: seed content CSVs (e.g. misinformation_seed_content.csv) and any
+# other CSV/JSON files you intentionally add as source data are NOT
+# ignored by the pattern above — only the auto-generated export files are.
+
+# ── Logs ──────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── LaTeX build artifacts (research paper) ───────────────────────
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# ── OS / editor junk ──────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# ── Node (if any frontend tooling gets added later) ──────────────
+node_modules/

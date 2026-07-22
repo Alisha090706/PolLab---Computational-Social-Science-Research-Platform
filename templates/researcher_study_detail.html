@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PolLab — Study Results</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0a0f;color:#e7e9ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
+    .topbar{background:#13151a;border-bottom:1px solid #1f2937;padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .logo{font-size:20px;font-weight:900;letter-spacing:-0.5px}.logo span{color:#1d9bf0}
+    .back{color:#6b7280;font-size:13px;text-decoration:none}
+    .back:hover{color:#e7e9ea}
+    .main{max-width:1100px;margin:0 auto;padding:40px 24px}
+    .page-header{margin-bottom:32px}
+    .type-badge{display:inline-block;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+    .badge-polarization{background:#1d9bf020;color:#1d9bf0}
+    .badge-hate_speech{background:#ef444420;color:#f87171}
+    .badge-sentiment_analysis{background:#a78bfa20;color:#a78bfa}
+    .badge-misinformation{background:#f59e0b20;color:#fbbf24}
+    .badge-moral_contagion{background:#f4717120;color:#fb7185}
+    h1{font-size:26px;font-weight:800;margin-bottom:4px}
+    .sub{color:#6b7280;font-size:14px}
+    .header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+    .header-actions{display:flex;gap:10px;flex-shrink:0;margin-top:8px}
+    .btn-primary{background:#1d9bf0;color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+    .btn-primary:hover{background:#1a8cd8}
+    .btn-ghost{background:transparent;color:#e7e9ea;border:1.5px solid #2d3748;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+    .btn-ghost:hover{background:#1f2937}
+    .btn-danger{background:#7f1d1d30;color:#f87171;border:1.5px solid #7f1d1d;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer}
+    /* Status */
+    .status-pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;margin-left:12px}
+    .status-ready{background:#065f4620;color:#34d399;border:1px solid #065f46}
+    .status-running{background:#78350f20;color:#fbbf24;border:1px solid #78350f}
+    .status-configured{background:#1f293720;color:#9ca3af;border:1px solid #374151}
+    .status-failed{background:#7f1d1d20;color:#f87171;border:1px solid #7f1d1d}
+    .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+    /* Link share */
+    .link-box{background:#13151a;border:1px solid #1f2937;border-radius:14px;padding:20px 24px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .link-label{font-size:12px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+    .link-url{font-size:14px;color:#1d9bf0;font-family:monospace;word-break:break-all}
+    .copy-btn{background:#1d9bf020;color:#1d9bf0;border:1px solid #1d9bf040;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0}
+    .copy-btn:hover{background:#1d9bf030}
+    /* Running progress */
+    .running-box{background:#78350f20;border:1px solid #78350f;border-radius:14px;padding:24px;margin-bottom:28px}
+    .running-title{font-size:15px;font-weight:700;color:#fbbf24;margin-bottom:8px}
+    .running-msg{font-size:13px;color:#9ca3af;margin-bottom:16px}
+    .progress-bar-wrap{background:#1f2937;border-radius:8px;height:8px;overflow:hidden}
+    .progress-bar-fill{height:100%;background:#fbbf24;transition:width 1s;border-radius:8px}
+    /* Stats grid */
+    .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+    .stat-card{background:#13151a;border:1px solid #1f2937;border-radius:14px;padding:20px}
+    .stat-label{font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+    .stat-val{font-size:28px;font-weight:800}
+    .stat-sub{font-size:12px;color:#6b7280;margin-top:4px}
+    /* Tabs */
+    .tabs{display:flex;gap:4px;background:#13151a;border:1px solid #1f2937;border-radius:12px;padding:4px;margin-bottom:24px;width:fit-content}
+    .tab{padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:#6b7280;transition:all .2s}
+    .tab.active{background:#1d9bf0;color:#fff}
+    .tab:hover:not(.active){color:#e7e9ea;background:#1f2937}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+    /* Participants table */
+    .table-wrap{background:#13151a;border:1px solid #1f2937;border-radius:14px;overflow:hidden}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{text-align:left;padding:12px 16px;background:#1a1d24;color:#6b7280;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+    td{padding:12px 16px;border-top:1px solid #1f2937;color:#d1d5db;vertical-align:top}
+    tr:hover td{background:#1a1d24}
+    .cond-badge{display:inline-block;background:#1f2937;border-radius:4px;padding:2px 8px;font-size:11px;color:#9ca3af;font-weight:600}
+    .shift-pos{color:#34d399;font-weight:700}
+    .shift-neg{color:#f87171;font-weight:700}
+    .shift-neu{color:#9ca3af}
+    /* Charts */
+    .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .chart-card{background:#13151a;border:1px solid #1f2937;border-radius:14px;padding:20px}
+    .chart-title{font-size:14px;font-weight:700;margin-bottom:4px}
+    .chart-sub{font-size:12px;color:#6b7280;margin-bottom:16px}
+    .bar-chart{display:flex;flex-direction:column;gap:10px}
+    .bar-row{display:flex;align-items:center;gap:10px;font-size:12px}
+    .bar-label{width:120px;color:#9ca3af;flex-shrink:0;text-align:right}
+    .bar-wrap{flex:1;background:#1f2937;border-radius:4px;height:22px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:4px;transition:width 1s;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:700;color:#fff}
+    .bar-blue{background:#1d9bf0}
+    .bar-green{background:#34d399}
+    .bar-red{background:#f87171}
+    .bar-yellow{background:#fbbf24}
+    .bar-purple{background:#a78bfa}
+    /* Config summary */
+    .config-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .config-item{background:#1a1d24;border-radius:10px;padding:14px 16px}
+    .config-key{font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .config-val{font-size:14px;font-weight:600}
+    .pill-on{display:inline-block;background:#065f4620;color:#34d399;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700}
+    .pill-off{display:inline-block;background:#1f293750;color:#6b7280;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700}
+    .empty{text-align:center;padding:40px;color:#6b7280;font-size:14px}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">Pol<span>Lab</span></div>
+  <a href="/researcher/dashboard" class="back">Back to Dashboard</a>
+</div>
+
+<div class="main">
+  <!-- Header -->
+  <div class="header-row">
+    <div class="page-header" style="margin-bottom:0">
+      <div>
+        <span class="type-badge" id="type-badge">--</span>
+        <span class="status-pill" id="status-pill"></span>
+      </div>
+      <h1 id="study-title">Loading...</h1>
+      <p class="sub" id="study-sub"></p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" onclick="downloadCSV()">Download CSV</button>
+      <button class="btn-ghost" onclick="downloadJSON()">Download JSON</button>
+    </div>
+  </div>
+
+  <!-- Participant link (shown when ready) -->
+  <div class="link-box" id="link-box" style="display:none;margin-top:20px">
+    <div>
+      <div class="link-label">Participant Link — share this with study participants</div>
+      <div class="link-url" id="participant-link"></div>
+    </div>
+    <button class="copy-btn" onclick="copyLink()">Copy Link</button>
+  </div>
+
+  <!-- Running progress (shown while simulating) -->
+  <div class="running-box" id="running-box" style="display:none;margin-top:20px">
+    <div class="running-title">Simulation in progress...</div>
+    <div class="running-msg" id="running-msg">Setting up agents and running pre-simulation iterations.</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="running-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Not yet run -->
+  <div id="run-box" style="display:none;margin-top:20px">
+    <div class="running-box" style="background:#1f293720;border-color:#374151">
+      <div class="running-title" style="color:#9ca3af">Simulation not yet run</div>
+      <div class="running-msg">Click the button below to run the simulation and generate the participant platform.</div>
+      <button class="btn-primary" style="margin-top:12px" onclick="runSimulation()">Run Simulation Now</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" style="margin-top:28px" id="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Participants</div>
+      <div class="stat-val" id="stat-participants">--</div>
+      <div class="stat-sub">completed study</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Opinion Shift</div>
+      <div class="stat-val" id="stat-shift">--</div>
+      <div class="stat-sub">pre to post (scale: -4 to +4)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Interactions</div>
+      <div class="stat-val" id="stat-interactions">--</div>
+      <div class="stat-sub">per participant</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completion Rate</div>
+      <div class="stat-val" id="stat-completion">--</div>
+      <div class="stat-sub">pre + post survey done</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('overview')">Overview</div>
+    <div class="tab" onclick="switchTab('participants')">Participants</div>
+    <div class="tab" onclick="switchTab('config')">Configuration</div>
+  </div>
+
+  <!-- Tab: Overview -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="charts-grid" id="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Opinion Shift by Condition</div>
+        <div class="chart-sub">Average pre-to-post attitude change per experimental condition</div>
+        <div class="bar-chart" id="chart-conditions"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Interaction Types</div>
+        <div class="chart-sub">How participants engaged with the platform</div>
+        <div class="bar-chart" id="chart-interactions"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Recommendation Bias Effect</div>
+        <div class="chart-sub">Mean opinion shift by bias condition</div>
+        <div class="bar-chart" id="chart-bias"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Platform Perception</div>
+        <div class="chart-sub">Post-survey platform experience scores (1-5)</div>
+        <div class="bar-chart" id="chart-perception"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Participants -->
+  <div class="tab-content" id="tab-participants">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Condition</th>
+            <th>Bias</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>Opinion Shift</th>
+            <th>Interactions</th>
+            <th>Duration</th>
+          </tr>
+        </thead>
+        <tbody id="participants-body">
+          <tr><td colspan="8" class="empty">No participants yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab: Config -->
+  <div class="tab-content" id="tab-config">
+    <div class="config-grid" id="config-grid"></div>
+  </div>
+</div>
+
+<script>
+const studyId = {{ study.id }};
+let studyData = null;
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['overview','participants','config'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.classList.toggle('active', c.id === 'tab-' + name);
+  });
+}
+
+function statusPill(status) {
+  const cfg = {
+    ready:      {cls:'status-ready',  label:'Ready'},
+    running:    {cls:'status-running', label:'Simulating...'},
+    configured: {cls:'status-configured', label:'Not yet run'},
+    failed:     {cls:'status-failed', label:'Failed'},
+  }[status] || {cls:'status-configured', label:status};
+  return `<span class="status-pill ${cfg.cls}"><span class="dot"></span>${cfg.label}</span>`;
+}
+
+function bar(label, value, max, cls, suffix='') {
+  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  return `<div class="bar-row">
+    <div class="bar-label">${label}</div>
+    <div class="bar-wrap"><div class="bar-fill ${cls}" style="width:${pct}%">${value.toFixed ? value.toFixed(2) : value}${suffix}</div></div>
+  </div>`;
+}
+
+function shiftClass(val) {
+  if (!val && val !== 0) return 'shift-neu';
+  if (val > 0.1) return 'shift-pos';
+  if (val < -0.1) return 'shift-neg';
+  return 'shift-neu';
+}
+
+async function load() {
+  const res  = await fetch('/researcher/api/study-detail/' + studyId);
+  const data = await res.json();
+  studyData  = data;
+
+  // Header
+  const TYPE_LABELS = {polarization:'Online Polarization', hate_speech:'Hate Speech', sentiment_analysis:'Sentiment Analysis', misinformation:'Misinformation Spread', moral_contagion:'Moral & Emotional Contagion'};
+  const badge = document.getElementById('type-badge');
+  badge.textContent = TYPE_LABELS[data.study_type] || data.study_type;
+  badge.className = 'type-badge badge-' + data.study_type;
+  document.getElementById('status-pill').outerHTML = statusPill(data.status);
+  document.getElementById('study-title').textContent = data.study_name || TYPE_LABELS[data.study_type];
+  document.getElementById('study-sub').textContent =
+    `${data.n_agents} agents  |  ${data.n_iterations} iterations` +
+    (data.target_entity ? `  |  Target: ${data.target_entity}` : '') +
+    `  |  Created ${new Date(data.created_at).toLocaleDateString()}`;
+
+  // Show/hide boxes
+  document.getElementById('link-box').style.display    = data.status === 'ready' ? 'flex' : 'none';
+  document.getElementById('running-box').style.display = data.status === 'running' ? 'block' : 'none';
+  document.getElementById('run-box').style.display     = data.status === 'configured' ? 'block' : 'none';
+
+  if (data.status === 'ready' && data.participant_link) {
+    document.getElementById('participant-link').textContent = window.location.origin + data.participant_link;
+  }
+  if (data.status === 'running') {
+    document.getElementById('running-bar').style.width = (data.progress || 0) + '%';
+    document.getElementById('running-msg').textContent = data.status_message || '';
+    setTimeout(load, 4000);
+  }
+
+  // Stats
+  const ps = data.participants || [];
+  const completed = ps.filter(p => p.pre_survey && p.post_survey);
+  document.getElementById('stat-participants').textContent = ps.length;
+  document.getElementById('stat-completion').textContent =
+    ps.length ? Math.round(completed.length / ps.length * 100) + '%' : '--';
+
+  const shifts = completed.map(p => p.opinion_shift).filter(s => s !== null && s !== undefined);
+  document.getElementById('stat-shift').textContent =
+    shifts.length ? (shifts.reduce((a,b)=>a+b,0)/shifts.length).toFixed(2) : '--';
+
+  const totalInt = ps.reduce((a,p) => a + (p.interaction_count||0), 0);
+  document.getElementById('stat-interactions').textContent =
+    ps.length ? (totalInt / ps.length).toFixed(1) : '--';
+
+  // Charts — condition breakdown
+  const byCondBias = {};
+  completed.forEach(p => {
+    const key = `${p.condition}/${p.bias}`;
+    if (!byCondBias[key]) byCondBias[key] = [];
+    byCondBias[key].push(p.opinion_shift || 0);
+  });
+  const colors = ['bar-blue','bar-green','bar-red','bar-yellow','bar-purple','bar-blue'];
+  const condChart = document.getElementById('chart-conditions');
+  const allShifts = Object.values(byCondBias).flat().map(Math.abs);
+  const maxShift = allShifts.length ? Math.max(...allShifts, 0.5) : 1;
+  condChart.innerHTML = Object.entries(byCondBias).map(([k, vals], i) => {
+    const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+    return bar(k, avg, maxShift, colors[i % colors.length]);
+  }).join('') || '<div class="empty">No data yet</div>';
+
+  // Interaction type chart
+  const intTypes = {likes:0, comments:0, reposts:0, follows:0};
+  ps.forEach(p => {
+    intTypes.likes    += p.likes    || 0;
+    intTypes.comments += p.comments || 0;
+    intTypes.reposts  += p.reposts  || 0;
+    intTypes.follows  += p.follows  || 0;
+  });
+  const maxInt = Math.max(...Object.values(intTypes), 1);
+  document.getElementById('chart-interactions').innerHTML =
+    bar('Likes',    intTypes.likes,    maxInt, 'bar-blue') +
+    bar('Follows',  intTypes.follows,  maxInt, 'bar-green') +
+    bar('Reposts',  intTypes.reposts,  maxInt, 'bar-yellow') +
+    bar('Comments', intTypes.comments, maxInt, 'bar-purple');
+
+  // Bias breakdown
+  const byBias = {};
+  completed.forEach(p => {
+    if (!byBias[p.bias]) byBias[p.bias] = [];
+    byBias[p.bias].push(p.opinion_shift || 0);
+  });
+  const biasColors = {pro:'bar-green', neutral:'bar-blue', contra:'bar-red'};
+  const maxBias = Math.max(...Object.values(byBias).flat().map(Math.abs), 0.5);
+  document.getElementById('chart-bias').innerHTML =
+    Object.entries(byBias).map(([b, vals]) => {
+      const avg = vals.reduce((a,c)=>a+c,0)/vals.length;
+      return bar(b, avg, maxBias, biasColors[b] || 'bar-blue');
+    }).join('') || '<div class="empty">No data yet</div>';
+
+  // Platform perception
+  const pexpKeys = ['pexp1','pexp2','pexp3','pexp4','pexp5','pexp6'];
+  const pexpLabels = data.platform_exp_labels || {};
+  const pexpAvgs = {};
+  completed.forEach(p => {
+    const post = p.post_survey_data || {};
+    const pexp = post.platform_exp || {};
+    pexpKeys.forEach(k => {
+      if (pexp[k]) {
+        if (!pexpAvgs[k]) pexpAvgs[k] = [];
+        pexpAvgs[k].push(pexp[k]);
+      }
+    });
+  });
+  document.getElementById('chart-perception').innerHTML =
+    Object.entries(pexpAvgs).map(([k, vals]) => {
+      const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+      const label = (pexpLabels[k] || k).slice(0, 22) + '...';
+      return bar(label, avg, 5, 'bar-purple', '/5');
+    }).join('') || '<div class="empty">No post-survey data yet</div>';
+
+  // Participants table
+  document.getElementById('participants-body').innerHTML = ps.length ? ps.map(p => {
+    const shift = p.opinion_shift;
+    const shiftStr = shift !== null && shift !== undefined
+      ? `<span class="${shiftClass(shift)}">${shift > 0 ? '+' : ''}${shift.toFixed(2)}</span>` : '--';
+    const dur = p.duration_minutes ? p.duration_minutes.toFixed(1) + ' min' : '--';
+    return `<tr>
+      <td style="font-family:monospace;font-size:11px">${p.session_id.slice(0,8)}...</td>
+      <td><span class="cond-badge">${p.condition}</span></td>
+      <td><span class="cond-badge">${p.bias}</span></td>
+      <td>${p.age_group || '--'}</td>
+      <td>${p.gender || '--'}</td>
+      <td>${shiftStr}</td>
+      <td>${p.interaction_count || 0}</td>
+      <td>${dur}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">No participants yet. Share the participant link to collect data.</td></tr>';
+
+  // Config tab
+  const layers = [
+    ['use_personality','Personality Module'],['use_memory','Memory Module'],
+    ['use_emotion','Emotion Module'],['use_bias','Cognitive Bias Module'],
+    ['use_controller','Behavior Controller'],
+  ];
+  document.getElementById('config-grid').innerHTML = [
+    ['Study Type', TYPE_LABELS[data.study_type] || data.study_type],
+    ['Agents', data.n_agents],
+    ['Iterations', data.n_iterations],
+    data.target_entity ? ['Target Entity', data.target_entity] : null,
+    ['Seed Posts', data.seed_count || 0],
+    ...layers.map(([k,l]) => [l, data[k] ? '<span class="pill-on">ON</span>' : '<span class="pill-off">off</span>']),
+  ].filter(Boolean).map(([k,v]) =>
+    `<div class="config-item"><div class="config-key">${k}</div><div class="config-val">${v}</div></div>`
+  ).join('');
+}
+
+async function runSimulation() {
+  const res  = await fetch('/researcher/api/run-simulation/' + studyId, {method:'POST'});
+  const data = await res.json();
+  if (data.ok) load();
+}
+
+function copyLink() {
+  const url = document.getElementById('participant-link').textContent;
+  navigator.clipboard.writeText(url);
+  document.querySelector('.copy-btn').textContent = 'Copied!';
+  setTimeout(() => document.querySelector('.copy-btn').textContent = 'Copy Link', 2000);
+}
+
+async function downloadCSV() {
+  window.location = '/researcher/api/export-csv/' + studyId;
+}
+async function downloadJSON() {
+  window.location = '/researcher/api/export-json/' + studyId;
+}
+
+load();
+</script>
+</body>
+</html>

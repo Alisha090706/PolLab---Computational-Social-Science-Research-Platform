@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PolLab — Researcher Dashboard</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0a0a0f;color:#e7e9ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
+    .topbar{background:#13151a;border-bottom:1px solid #1f2937;padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .logo{font-size:20px;font-weight:900;letter-spacing:-0.5px}.logo span{color:#1d9bf0}
+    .topbar-right{display:flex;align-items:center;gap:16px}
+    .badge{background:#1d9bf020;color:#1d9bf0;border:1px solid #1d9bf040;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600}
+    .logout{color:#6b7280;font-size:13px;cursor:pointer;text-decoration:none}
+    .logout:hover{color:#e7e9ea}
+    .main{max-width:1100px;margin:0 auto;padding:40px 24px}
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}
+    h1{font-size:26px;font-weight:800}
+    .sub{color:#6b7280;font-size:14px;margin-top:4px}
+    .btn-primary{background:#1d9bf0;color:#fff;border:none;border-radius:10px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+    .btn-primary:hover{background:#1a8cd8}
+    .btn-ghost{background:transparent;color:#e7e9ea;border:1px solid #2d3748;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+    .btn-ghost:hover{background:#1f2937}
+    .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:36px}
+    .stat-card{background:#13151a;border:1px solid #1f2937;border-radius:14px;padding:20px}
+    .stat-label{font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+    .stat-val{font-size:28px;font-weight:800}
+    .stat-val.blue{color:#1d9bf0}
+    .stat-val.green{color:#34d399}
+    .stat-val.yellow{color:#fbbf24}
+    .section-title{font-size:16px;font-weight:700;margin-bottom:16px;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;font-size:12px}
+    .study-grid{display:grid;gap:16px}
+    .study-card{background:#13151a;border:1px solid #1f2937;border-radius:16px;padding:24px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;transition:border-color .2s;cursor:pointer}
+    .study-card:hover{border-color:#2d3748}
+    .study-type-badge{display:inline-block;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+    .badge-polarization{background:#1d9bf020;color:#1d9bf0}
+    .badge-hate_speech{background:#ef444420;color:#f87171}
+    .badge-sentiment_analysis{background:#a78bfa20;color:#a78bfa}
+    .badge-misinformation{background:#f59e0b20;color:#fbbf24}
+    .badge-moral_contagion{background:#f4717120;color:#fb7185}
+    .study-name{font-size:17px;font-weight:700;margin-bottom:4px}
+    .study-meta{font-size:13px;color:#6b7280}
+    .study-meta span{margin-right:16px}
+    .status-pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600}
+    .status-ready{background:#065f4620;color:#34d399;border:1px solid #065f46}
+    .status-running{background:#78350f20;color:#fbbf24;border:1px solid #78350f}
+    .status-configured{background:#1f293720;color:#9ca3af;border:1px solid #374151}
+    .status-failed{background:#7f1d1d20;color:#f87171;border:1px solid #7f1d1d}
+    .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+    .study-actions{display:flex;gap:8px;flex-direction:column;align-items:flex-end}
+    .empty{text-align:center;padding:60px 24px;color:#6b7280}
+    .empty-title{font-size:18px;font-weight:700;color:#9ca3af;margin-bottom:8px}
+    .empty p{font-size:14px;margin-bottom:24px}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">Pol<span>Lab</span></div>
+  <div class="topbar-right">
+    <span class="badge">Researcher Portal</span>
+    <a href="/researcher/logout" class="logout">Sign out</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <h1>Your Studies</h1>
+      <p class="sub">Configure, run, and collect data from your social media studies.</p>
+    </div>
+    <a href="/researcher/new-study" class="btn-primary">+ New Study</a>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Studies</div>
+      <div class="stat-val blue" id="s-total">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Ready to Share</div>
+      <div class="stat-val green" id="s-ready">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Participants</div>
+      <div class="stat-val" id="s-participants">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Running Now</div>
+      <div class="stat-val yellow" id="s-running">--</div>
+    </div>
+  </div>
+
+  <div class="section-title">All Studies</div>
+  <div class="study-grid" id="study-grid">
+    <div class="empty">
+      <div class="empty-title">No studies yet</div>
+      <p>Create your first study to get started.</p>
+      <a href="/researcher/new-study" class="btn-primary">+ Create Study</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const TYPE_LABELS = {
+  polarization: 'Online Polarization',
+  hate_speech: 'Hate Speech',
+  sentiment_analysis: 'Sentiment Analysis',
+  misinformation: 'Misinformation Spread',
+  moral_contagion: 'Moral & Emotional Contagion',
+};
+
+function statusPill(status) {
+  const cls = { ready:'status-ready', running:'status-running',
+                configured:'status-configured', failed:'status-failed' }[status] || 'status-configured';
+  const label = { ready:'Ready', running:'Simulating...', configured:'Not yet run', failed:'Failed' }[status] || status;
+  return `<span class="status-pill ${cls}"><span class="dot"></span>${label}</span>`;
+}
+
+function typeBadge(type) {
+  return `<span class="study-type-badge badge-${type}">${TYPE_LABELS[type] || type}</span>`;
+}
+
+async function load() {
+  const res = await fetch('/researcher/api/studies');
+  const d   = await res.json();
+  if (!d.studies) return;
+
+  const studies = d.studies;
+  document.getElementById('s-total').textContent = studies.length;
+  document.getElementById('s-ready').textContent = studies.filter(s => s.status === 'ready').length;
+  document.getElementById('s-running').textContent = studies.filter(s => s.status === 'running').length;
+  document.getElementById('s-participants').textContent = d.total_participants || 0;
+
+  const grid = document.getElementById('study-grid');
+  if (studies.length === 0) return;
+
+  grid.innerHTML = studies.map(s => `
+    <div class="study-card" onclick="window.location='/researcher/study/${s.id}'">
+      <div>
+        ${typeBadge(s.study_type)}
+        <div class="study-name">${s.study_name || TYPE_LABELS[s.study_type]}</div>
+        <div class="study-meta" style="margin-top:6px">
+          <span>${s.n_agents} agents</span>
+          <span>${s.n_iterations} iterations</span>
+          ${s.target_entity ? `<span>Target: ${s.target_entity}</span>` : ''}
+          <span>${s.participant_count} participants</span>
+          <span>Created ${new Date(s.created_at).toLocaleDateString()}</span>
+        </div>
+      </div>
+      <div class="study-actions">
+        ${statusPill(s.status)}
+        ${s.status === 'ready' ? `<a href="/researcher/study/${s.id}" class="btn-ghost" onclick="event.stopPropagation()">View Results</a>` : ''}
+        ${s.status === 'configured' ? `<a href="/researcher/study/${s.id}" class="btn-primary" onclick="event.stopPropagation()" style="font-size:12px;padding:7px 14px">Run Simulation</a>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  // Poll for running studies
+  if (studies.some(s => s.status === 'running')) {
+    setTimeout(load, 4000);
+  }
+}
+
+load();
+</script>
+</body>
+</html>

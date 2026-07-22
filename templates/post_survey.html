@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>PolLab — Post Survey</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:#0f0f0f;color:#e7e9ea;font-family:-apple-system,sans-serif;}
+.scale-box{
+  padding:9px 4px;border-radius:8px;font-size:13px;font-weight:600;
+  background:#1f2937;color:#9ca3af;transition:all .12s;
+  cursor:pointer;user-select:none;text-align:center;
+}
+.scale-box:hover{background:#2d3748;}
+.scale-box.selected{background:#1d9bf0;color:#fff;}
+.submit-btn{transition:background .15s, opacity .15s;}
+.submit-btn:disabled{opacity:.5;cursor:not-allowed;}
+.submit-btn:not(:disabled):hover{background:#1a8cd8;}
+</style>
+</head>
+<body style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;">
+<div style="width:100%;max-width:540px;">
+
+  <div style="text-align:center;margin-bottom:24px;">
+    <div style="font-size:26px;font-weight:800;">Almost done!</div>
+    <div style="font-size:14px;color:#536471;margin-top:6px;">Please answer a few questions about the platform</div>
+  </div>
+
+  <div style="background:#16181c;border-radius:20px;padding:24px;border:1px solid #1f2937;">
+
+    <!-- Part 1: Work culture opinions (5-point) -->
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Your general views (answer again after the simulation)</div>
+    <div style="font-size:12px;color:#536471;margin-bottom:20px;">1 = Strongly Disagree, 5 = Strongly Agree</div>
+    <div id="ubi-qs"></div>
+
+    <div style="border-top:1px solid #1f2937;margin:24px 0;"></div>
+
+    <!-- Part 2: Debate perception (5-point) -->
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px;">About the discussion</div>
+    <div style="font-size:12px;color:#536471;margin-bottom:20px;">1 = Strongly Disagree, 5 = Strongly Agree</div>
+    <div id="perception-qs"></div>
+
+    <div style="border-top:1px solid #1f2937;margin:24px 0;"></div>
+
+    <!-- Part 3: Platform experience (5-point) -->
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Your platform experience</div>
+    <div style="font-size:12px;color:#536471;margin-bottom:20px;">1 = Strongly Disagree &nbsp;·&nbsp; 5 = Strongly Agree</div>
+    <div id="platform-exp-qs"></div>
+
+    <div style="border-top:1px solid #1f2937;margin:24px 0;"></div>
+
+    <!-- Part 4: Platform realism (7-point) — from paper Appendix B -->
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Platform realism</div>
+    <div style="font-size:12px;color:#536471;margin-bottom:20px;">1 = Not at all, 7 = Extremely</div>
+    <div id="realism-qs"></div>
+
+    <div id="status-msg" style="font-size:12px;color:#f59e0b;text-align:center;margin-bottom:10px;display:none;">
+      Please answer all questions before submitting.
+    </div>
+
+    <button id="submit-btn" onclick="submitSurvey()"
+      style="width:100%;background:#1d9bf0;color:#fff;border:none;border-radius:24px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;"
+      class="submit-btn">
+      Submit &amp; finish
+    </button>
+  </div>
+</div>
+
+<script>
+// Store answers in a plain JS object instead of relying on radio :checked CSS
+const answers = {};
+
+function renderScale(id, text, max, container){
+  const wrap = document.createElement('div');
+  wrap.style.marginBottom = '20px';
+
+  const p = document.createElement('p');
+  p.style.cssText = 'font-size:14px;color:#d1d5db;line-height:1.5;margin-bottom:10px;';
+  p.textContent = text;
+  wrap.appendChild(p);
+
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;';
+
+  for(let n=1; n<=max; n++){
+    const box = document.createElement('div');
+    box.className = 'scale-box';
+    box.textContent = n;
+    box.style.flex = '1';
+    box.dataset.qid = id;
+    box.dataset.value = n;
+    box.addEventListener('click', () => selectAnswer(id, n, row));
+    row.appendChild(box);
+  }
+  wrap.appendChild(row);
+
+  const labels = document.createElement('div');
+  labels.style.cssText = 'display:flex;justify-content:space-between;font-size:11px;color:#536471;margin-top:4px;padding:0 2px;';
+  labels.innerHTML = `<span>${max===7?'Not at all':'Strongly Disagree'}</span><span>${max===7?'Extremely':'Strongly Agree'}</span>`;
+  wrap.appendChild(labels);
+
+  container.appendChild(wrap);
+}
+
+function selectAnswer(qid, value, rowEl){
+  answers[qid] = value;
+  // Update visuals: clear all boxes in this row, highlight selected
+  rowEl.querySelectorAll('.scale-box').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.value) === value);
+  });
+}
+
+const ubiQs = {{ post_questions | tojson }};
+
+const platformExpQs = {{ platform_exp_questions | tojson }};
+
+
+const perceptionQs = [
+  ['pp1','The discussions on the platform were highly polarized.'],
+  ['pp2','Users on the platform expressed extreme views.'],
+  ['pp3','Users appeared to be firmly entrenched in their positions.'],
+  ['pp4','There were frequent hostile interactions between users with differing views.'],
+  ['pp5','The discussions were highly charged with emotional content.'],
+  ['pp6','Users frequently expressed strong feelings in their messages.'],
+  ['pp7','The debate maintained a predominantly calm and neutral tone.'],
+  ['pp8','The agents frequently acknowledged limitations in their knowledge.'],
+  ['pp9','Users often expressed doubt about their own positions.'],
+  ['pp10','Messages frequently emphasized "us versus them" distinctions.'],
+  ['pp11','The discussion seemed to favor one particular viewpoint.'],
+  ['pp12','The platform provided a balanced representation of different viewpoints.'],
+];
+
+const realismQs = [
+  ['pr1','How similar was this platform to real social media platforms you use?'],
+  ['pr2','How usable and easy to navigate did you find the interface?'],
+  ['pr3','How realistic did the discussions feel?'],
+  ['pr4','How effective was the platform at facilitating meaningful discussion?'],
+  ['pr5','Overall, how realistic did you find the experimental environment?'],
+];
+
+const ubiC = document.getElementById('ubi-qs');
+const perC = document.getElementById('perception-qs');
+const relC = document.getElementById('realism-qs');
+
+ubiQs.forEach(([id,t]) => renderScale(id, t, 5, ubiC));
+perceptionQs.forEach(([id,t]) => renderScale(id, t, 5, perC));
+platformExpQs.forEach(([id,t]) => renderScale(id, t, 5, document.getElementById('platform-exp-qs')));
+realismQs.forEach(([id,t]) => renderScale(id, t, 7, relC));
+
+const allIds = [...ubiQs, ...perceptionQs, ...platformExpQs, ...realismQs].map(q => q[0]);
+
+async function submitSurvey(){
+  const btn = document.getElementById('submit-btn');
+  const statusMsg = document.getElementById('status-msg');
+
+  // Build payload directly from the answers object — no DOM querying needed
+  const ubi        = {}; ubiQs.forEach(([id]) => ubi[id] = answers[id] ?? null);
+  const perception = {}; perceptionQs.forEach(([id]) => perception[id] = answers[id] ?? null);
+  const platform_exp = {}; platformExpQs.forEach(([id]) => platform_exp[id] = answers[id] ?? null);
+  const realism    = {}; realismQs.forEach(([id]) => realism[id] = answers[id] ?? null);
+
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  try {
+    const res = await fetch('/post-survey', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ ubi, perception, platform_exp, realism })
+    });
+    if(!res.ok) throw new Error('Server error: ' + res.status);
+    const data = await res.json();
+    window.location.href = data.redirect;
+  } catch(err) {
+    statusMsg.textContent = 'Something went wrong submitting the survey. Please try again.';
+    statusMsg.style.display = 'block';
+    statusMsg.style.color = '#f91880';
+    btn.disabled = false;
+    btn.textContent = 'Submit & finish';
+  }
+}
+</script>
+</body>
+</html>

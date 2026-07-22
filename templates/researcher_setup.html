@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>PolLab — Study Setup</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0f0f0f;color:#e7e9ea;font-family:-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{background:#16181c;border:1px solid #2f3336;border-radius:16px;padding:32px;width:100%;max-width:640px}
+    h1{font-size:22px;font-weight:800;margin-bottom:4px}
+    .sub{color:#71767b;font-size:14px;margin-bottom:28px}
+    .study-badge{display:inline-block;background:#1d9bf020;color:#1d9bf0;border:1px solid #1d9bf040;border-radius:20px;padding:4px 14px;font-size:13px;font-weight:600;margin-bottom:24px}
+    label{font-size:13px;color:#9ca3af;display:block;margin-bottom:6px}
+    .section{margin-bottom:24px}
+    .section-title{font-size:15px;font-weight:700;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #2f3336}
+    textarea{width:100%;background:#1f2937;border:1px solid #374151;border-radius:8px;padding:10px 12px;color:#e7e9ea;font-size:13px;font-family:monospace;resize:vertical;outline:none}
+    .file-drop{border:2px dashed #374151;border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s}
+    .file-drop:hover{border-color:#1d9bf0}
+    .file-drop input{display:none}
+    .file-drop .icon{font-size:28px;margin-bottom:8px}
+    .file-drop p{color:#9ca3af;font-size:13px}
+    .file-drop .hint{color:#536471;font-size:11px;margin-top:4px}
+    .btn{width:100%;background:#1d9bf0;color:#fff;border:none;border-radius:24px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
+    .btn:hover{background:#1a8cd8}
+    .btn-secondary{background:transparent;border:1px solid #2f3336;color:#e7e9ea;margin-top:8px}
+    .btn-secondary:hover{background:#1f2937}
+    .msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;display:none}
+    .msg.success{background:#064e3b;color:#6ee7b7;border:1px solid #065f46}
+    .msg.error{background:#7f1d1d;color:#fca5a5;border:1px solid #991b1b}
+    .format-hint{background:#1f2937;border-radius:8px;padding:12px;font-size:12px;color:#9ca3af;font-family:monospace;margin-top:8px}
+    .warning{background:#78350f20;border:1px solid #78350f;border-radius:8px;padding:12px;font-size:13px;color:#fbbf24;margin-bottom:20px}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="study-badge">{{ study.STUDY_NAME }}</div>
+  <h1>Study Setup</h1>
+  <p class="sub">Configure seed content and study parameters before launching the simulation.</p>
+
+  <div id="msg" class="msg"></div>
+
+  {% if study.STUDY_ID == 'sentiment_analysis' %}
+  <div class="section">
+    <div class="section-title">Target Entity</div>
+    <label>What is the subject of this study? (brand, politician, product, event)</label>
+    <input type="text" id="targetEntity" placeholder="e.g. Apple, PM Modi, ChatGPT, IPL 2025"
+      style="width:100%;background:#1f2937;border:1px solid #374151;border-radius:8px;padding:9px 12px;color:#e7e9ea;font-size:14px;outline:none;margin-bottom:4px">
+    <p style="font-size:12px;color:#536471;margin-top:4px">This name will appear in all survey questions and agent prompts.</p>
+  </div>
+  {% endif %}
+
+  {% if study.ACCEPTS_SEED_CONTENT %}
+  <div class="section">
+    <div class="section-title">Seed Content Upload</div>
+    <p style="font-size:13px;color:#9ca3af;margin-bottom:12px;">
+      Upload real-world posts to ground the simulation. Agents will reference these
+      as example content when generating posts. This makes the simulation more
+      realistic and domain-specific.
+    </p>
+
+    <div class="warning">
+      ⚠ Seed content containing hate speech or offensive material is only used
+      within the controlled research simulation. Ensure your IRB/ethics approval
+      covers use of such data.
+    </div>
+
+    <label>{{ study.SEED_CONTENT_LABEL }}</label>
+    <div class="file-drop" onclick="document.getElementById('csvFile').click()">
+      <input type="file" id="csvFile" accept=".csv,.txt" onchange="handleFile(this)">
+      <div class="icon">📄</div>
+      <p>Click to upload or drag and drop</p>
+      <p class="hint">CSV file, max 5MB</p>
+    </div>
+
+    <div class="format-hint">
+Expected CSV format:<br>
+content,type<br>
+"This is a hate post example",hate<br>
+"This challenges the hate",counter<br>
+"Just a normal post",neutral
+    </div>
+
+    <div id="fileStatus" style="margin-top:8px;font-size:13px;color:#9ca3af"></div>
+  </div>
+  {% endif %}
+
+  <div class="section">
+    <div class="section-title">Paste Seed Posts (optional)</div>
+    <label>One post per line. Prefix with [hate], [counter], or [neutral]:</label>
+    <textarea id="seedText" rows="6" placeholder="[hate] Example hostile post here...&#10;[counter] This challenges the above...&#10;[neutral] Just a regular post about news..."></textarea>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Study Parameters</div>
+    <label>Number of agents (default: 10)</label>
+    <input type="number" id="nAgents" value="10" min="5" max="30"
+      style="width:100%;background:#1f2937;border:1px solid #374151;border-radius:8px;padding:9px 12px;color:#e7e9ea;font-size:14px;outline:none;margin-bottom:12px">
+    <label>Simulation iterations (default: 5)</label>
+    <input type="number" id="nIter" value="5" min="1" max="20"
+      style="width:100%;background:#1f2937;border:1px solid #374151;border-radius:8px;padding:9px 12px;color:#e7e9ea;font-size:14px;outline:none">
+  </div>
+
+  <button class="btn" onclick="submitSetup()">Save Setup & Run Simulation →</button>
+  <button class="btn btn-secondary" onclick="window.location='/researcher/data?key={{ researcher_key }}'">
+    → Go to Researcher Dashboard
+  </button>
+</div>
+
+<script>
+let csvData = null;
+
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('fileStatus').textContent = `Selected: ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+  const reader = new FileReader();
+  reader.onload = e => { csvData = e.target.result; };
+  reader.readAsText(file);
+}
+
+async function submitSetup() {
+  const msg = document.getElementById('msg');
+  msg.style.display = 'none';
+
+  const seedText = document.getElementById('seedText').value.trim();
+  const nAgents  = parseInt(document.getElementById('nAgents').value) || 10;
+  const nIter    = parseInt(document.getElementById('nIter').value) || 5;
+
+    const targetEntity = document.getElementById('targetEntity')?.value?.trim() || null;
+
+    try {
+      const res = await fetch('/researcher/setup', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          seed_csv: csvData,
+          seed_text: seedText,
+          target_entity: targetEntity,
+          n_agents: nAgents,
+          n_iterations: nIter,
+          key: '{{ researcher_key }}'
+        })
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      msg.className = 'msg success';
+      msg.textContent = '✓ Setup saved. You can now run the simulation with run_simulation.py';
+    } else {
+      msg.className = 'msg error';
+      msg.textContent = data.error || 'Something went wrong.';
+    }
+    msg.style.display = 'block';
+  } catch(e) {
+    msg.className = 'msg error';
+    msg.textContent = 'Request failed: ' + e.message;
+    msg.style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>
