@@ -115,6 +115,8 @@
     <div class="header-actions">
       <button class="btn-ghost" onclick="downloadCSV()">Download CSV</button>
       <button class="btn-ghost" onclick="downloadJSON()">Download JSON</button>
+      <button class="btn-ghost" onclick="downloadBotContent()">Download Bot Content JSON</button>
+      <button class="btn-ghost" onclick="downloadBotContentCSV()">Download Bot Content CSV</button>
     </div>
   </div>
 
@@ -232,7 +234,7 @@
 </div>
 
 <script>
-const studyId = {{ study.id }};
+const studyId = "{{ study.id }}";
 let studyData = null;
 
 function switchTab(name) {
@@ -436,6 +438,12 @@ async function downloadCSV() {
 }
 async function downloadJSON() {
   window.location = '/researcher/api/export-json/' + studyId;
+}
+async function downloadBotContent() {
+  window.location = '/researcher/api/export-bot-content/' + studyId;
+}
+async function downloadBotContentCSV() {
+  window.location = '/researcher/api/export-bot-content/' + studyId + '?format=csv';
 }
 
 load();

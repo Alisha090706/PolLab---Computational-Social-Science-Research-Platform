@@ -57,9 +57,9 @@ def initialize_agent_population(condition='polarized', generate_profiles=True,
                                  use_memory_module=False,
                                  use_bias_module=False):
     """
-    Creates 10 agents:
-      - 2 influencers: 1 pro + 1 contra
-      - 8 regular users: opinion distribution based on condition
+    Creates Config.N_AGENTS agents total:
+      - 2 influencers: 1 pro + 1 contra (always exactly 2)
+      - (Config.N_AGENTS - 2) regular users: opinion distribution based on condition
 
     use_personality_module=False (default) -> baseline agents, paper-exact behavior
     use_personality_module=True            -> each agent additionally gets a
@@ -82,13 +82,21 @@ def initialize_agent_population(condition='polarized', generate_profiles=True,
 
     agents = []
 
+    # Number of regular (non-influencer) agents: total requested population
+    # minus the 2 fixed influencers (1 pro + 1 contra). Previously this used
+    # the hardcoded Config.N_REGULAR (=8) constant instead of Config.N_AGENTS,
+    # meaning the population size ALWAYS came out to 10 agents (2 influencers
+    # + 8 regular) no matter what a researcher set in the study wizard --
+    # Config.N_AGENTS was set correctly but never actually consumed here.
+    n_regular = max(0, Config.N_AGENTS - 2)
+
     # Influencer opinions — fixed extreme values
     if condition == 'polarized':
         inf_ops = [0.88, -0.88]
-        reg_ops = sample_polarized_opinions(Config.N_REGULAR)
+        reg_ops = sample_polarized_opinions(n_regular)
     else:
         inf_ops = [0.38, -0.38]
-        reg_ops = sample_moderate_opinions(Config.N_REGULAR)
+        reg_ops = sample_moderate_opinions(n_regular)
 
     total = len(inf_ops) + len(reg_ops)
     mode_parts = []

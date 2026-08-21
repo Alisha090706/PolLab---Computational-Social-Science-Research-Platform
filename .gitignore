@@ -25,6 +25,9 @@ instance/
 *.sqlite
 *.sqlite3
 
+
+# ── Results ───────────────────────────────────────────
+results/
 # ── Exported research data (regeneratable from the DB, may contain
 #    participant data — don't commit these) ────────────────────────
 # Matches the researcher dashboard's export filenames exactly:

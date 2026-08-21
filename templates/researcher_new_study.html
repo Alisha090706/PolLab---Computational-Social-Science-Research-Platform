@@ -465,18 +465,50 @@ function goStep(n) {
   }
 }
 
+// Proper RFC4180 CSV parser: handles quoted fields, commas inside quotes,
+// doubled internal quotes ("" -> "), and quoted fields spanning multiple
+// lines. The old approach split on '\n' first and used a regex per line,
+// which broke on exactly the kind of correctly double-quote-escaped field
+// a real CSV export (e.g. pandas.to_csv()) produces -- a field like
+// "Barack Obama is ""the only candidate...""" would get mangled into
+// several garbage fragments instead of one field with an embedded quote.
+function parseCSVText(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+        inQuotes = false; i++; continue;
+      }
+      field += c; i++; continue;
+    } else {
+      if (c === '"') { inQuotes = true; i++; continue; }
+      if (c === ',') { row.push(field); field = ''; i++; continue; }
+      if (c === '\r') { i++; continue; }
+      if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      field += c; i++; continue;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r.length === 1 && r[0].trim()));
+}
+
 function handleCSV(input) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = e => {
     csvData = e.target.result;
-    const lines = csvData.split('\n').filter(l => l.trim());
-    const header = lines[0].toLowerCase();
-    const rows = lines.slice(1).map(l => {
-      const parts = l.match(/(".*?"|[^,]+)/g) || [];
-      const content = (parts[0] || '').replace(/^"|"$/g,'').trim();
-      const type    = (parts[1] || 'neutral').replace(/^"|"$/g,'').trim().toLowerCase();
+    const allRows = parseCSVText(csvData);
+    const dataRows = allRows.slice(1); // skip header row
+    const rows = dataRows.map(cols => {
+      const content = (cols[0] || '').trim();
+      const type    = (cols[1] || 'neutral').trim().toLowerCase();
       return { content, type };
     }).filter(r => r.content);
     parsedRows = rows;

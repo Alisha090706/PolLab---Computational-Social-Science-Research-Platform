@@ -12,6 +12,22 @@ _opinion_cache = {}  # message_id -> float, avoids redundant API calls
 _groq_client   = None
 _openai_client = None
 
+# ── Proactive rate limiting ──────────────────────────────────────
+# Groq's free tier allows ~30 requests/minute. Rather than only reacting
+# after a 429 comes back, we space calls out up front so we rarely hit
+# the limit in the first place. Override with GROQ_MIN_INTERVAL_SECONDS
+# in .env if your account's actual limit (check console.groq.com) is
+# different from the default free-tier assumption.
+_last_call_ts = 0.0
+_MIN_CALL_INTERVAL = float(os.environ.get('GROQ_MIN_INTERVAL_SECONDS', '2.2'))  # ~27 req/min, under the 30 RPM cap
+
+def _throttle():
+    global _last_call_ts
+    elapsed = time.time() - _last_call_ts
+    if elapsed < _MIN_CALL_INTERVAL:
+        time.sleep(_MIN_CALL_INTERVAL - elapsed)
+    _last_call_ts = time.time()
+
 def _get_groq():
     global _groq_client
     if _groq_client is None:
@@ -31,9 +47,11 @@ def _get_openai():
     return _openai_client
 
 # ── Core call dispatcher ──────────────────────────────────────────
-def _call_llm(prompt, max_tokens=300, temperature=0.85, retries=3):
+def _call_llm(prompt, max_tokens=300, temperature=0.85, retries=6):
     provider = Config.LLM_PROVIDER.lower()
     for attempt in range(retries):
+        if provider == 'groq':
+            _throttle()  # wait until we're safely spaced out before even trying
         try:
             if provider == 'groq':
                 return _call_groq(prompt, max_tokens, temperature)
@@ -48,13 +66,14 @@ def _call_llm(prompt, max_tokens=300, temperature=0.85, retries=3):
         except Exception as e:
             err = str(e).lower()
             if 'rate' in err or '429' in err or 'quota' in err:
-                wait = 2 ** attempt
-                print(f"  [{provider}] Rate limited. Waiting {wait}s...")
+                wait = min(60, 3 * (2 ** attempt))  # 3s, 6s, 12s, 24s, 48s, 60s
+                print(f"  [{provider}] Rate limited. Waiting {wait}s... (attempt {attempt + 1}/{retries})")
                 time.sleep(wait)
             else:
                 print(f"  [{provider}] Error: {e}")
                 if attempt == retries - 1:
                     return None
+    print(f"  [{provider}] Gave up after {retries} attempts — still rate limited.")
     return None
 
 def _call_groq(prompt, max_tokens, temperature):

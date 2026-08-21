@@ -353,7 +353,27 @@ def api_export_bot_content(study_id):
     else:
         posts = BotPost.query.filter(BotPost.simulation_run_id.in_(sim_run_ids)).all()
 
+    # Build an agent_id -> opinion lookup per simulation run, so we can
+    # derive each COMMENTING agent's own stance/label. The comment dict
+    # itself (see simulation/engine.py's _apply_interaction) only stores
+    # author_id/author_username/content -- not opinion -- since it's built
+    # during the interaction loop, not the post-creation loop.
+    opinion_lookup_by_run = {}
+    for sr in sim_runs:
+        state = sr.get_state()
+        opinion_lookup_by_run[sr.id] = {
+            a['id']: a.get('opinion', 0.0) for a in state.get('agents', [])
+        }
+
+    def _stance_from_opinion(opinion):
+        if opinion > 0.1:
+            return 'pro'
+        elif opinion < -0.1:
+            return 'contra'
+        return 'neutral'
+
     synthetic_posts, real_seed_posts = [], []
+    skipped_comments = 0
     for bp in posts:
         sr = run_lookup.get(bp.simulation_run_id)
         entry = {
@@ -362,14 +382,78 @@ def api_export_bot_content(study_id):
             'label':            label_map.get(bp.author_stance, bp.author_stance),
             'opinion':          bp.author_opinion,
             'is_influencer':    bp.author_is_influencer,
+            'content_type':     'post',
             'condition':        sr.condition if sr else None,
             'bias':             sr.bias if sr else None,
             'timestamp':        bp.timestamp.isoformat() if bp.timestamp else None,
         }
-        if bp.author_id and bp.author_id.startswith('seed_'):
+        is_seed = bool(bp.author_id and bp.author_id.startswith('seed_'))
+        if is_seed:
             real_seed_posts.append(entry)
         else:
             synthetic_posts.append(entry)
+
+        # Comments come from two different code paths with two different
+        # shapes, and conflating them was the actual bug:
+        #   1. Engine-generated bot-to-bot comments (pre-simulation phase,
+        #      simulation/engine.py) DO carry 'author_id', matching the
+        #      agent_id -> opinion lookup built above.
+        #   2. Participant-interaction-triggered bot replies (routes.py's
+        #      deliver_due_replies) carry 'author_opinion' EMBEDDED
+        #      DIRECTLY in the dict, but have NO 'author_id' key at all --
+        #      looking those up by id always missed, silently defaulting
+        #      every one of them to opinion=0.0 (neutral), which is what
+        #      collapsed the label distribution almost entirely into
+        #      'not_misinformation'.
+        # Fix: prefer the embedded opinion when present, fall back to the
+        # id lookup, and if NEITHER source resolves, skip the comment
+        # entirely rather than injecting a confidently-wrong label.
+        opinion_lookup = opinion_lookup_by_run.get(bp.simulation_run_id, {})
+        for c in bp.get_comments():
+            if 'author_opinion' in c and c['author_opinion'] is not None:
+                commenter_opinion = c['author_opinion']
+            else:
+                commenter_id = c.get('author_id')
+                if commenter_id is None or commenter_id not in opinion_lookup:
+                    skipped_comments += 1
+                    continue  # can't determine a real label -- exclude, don't guess
+                commenter_opinion = opinion_lookup[commenter_id]
+
+            commenter_stance = _stance_from_opinion(commenter_opinion)
+            synthetic_posts.append({
+                'content':        c.get('content', ''),
+                'stance':         commenter_stance,
+                'label':          label_map.get(commenter_stance, commenter_stance),
+                'opinion':        commenter_opinion,
+                'is_influencer':  False,
+                'content_type':   'comment',
+                'condition':      sr.condition if sr else None,
+                'bias':           sr.bias if sr else None,
+                'timestamp':      None,
+            })
+
+    csv_format = request.args.get('format', 'json').lower() == 'csv'
+
+    if csv_format:
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(['content', 'label', 'source', 'content_type', 'stance', 'opinion', 'condition', 'bias', 'timestamp'])
+        for entry in synthetic_posts:
+            if not entry['content']:
+                continue
+            writer.writerow([entry['content'], entry['label'], 'synthetic', entry.get('content_type', 'post'),
+                              entry['stance'], entry['opinion'], entry['condition'], entry['bias'], entry['timestamp']])
+        for entry in real_seed_posts:
+            if not entry['content']:
+                continue
+            writer.writerow([entry['content'], entry['label'], 'real_seed', entry.get('content_type', 'post'),
+                              entry['stance'], entry['opinion'], entry['condition'], entry['bias'], entry['timestamp']])
+        filename = f"pollab_study_{study_id}_{study.study_type}_bot_content.csv"
+        return Response(
+            output.getvalue(),
+            mimetype='text/csv',
+            headers={'Content-Disposition': f'attachment;filename={filename}'}
+        )
 
     filename = f"pollab_study_{study_id}_{study.study_type}_bot_content.json"
     return Response(
@@ -377,7 +461,13 @@ def api_export_bot_content(study_id):
             'study': {'id': study.id, 'type': study.study_type, 'name': study.study_name},
             'synthetic_posts': synthetic_posts,
             'real_seed_posts': real_seed_posts,
-            'counts': {'synthetic': len(synthetic_posts), 'real_seed': len(real_seed_posts)},
+            'counts': {
+                'synthetic': len(synthetic_posts),
+                'real_seed': len(real_seed_posts),
+                'synthetic_posts_only': sum(1 for e in synthetic_posts if e.get('content_type') == 'post'),
+                'synthetic_comments_only': sum(1 for e in synthetic_posts if e.get('content_type') == 'comment'),
+                'comments_skipped_unresolvable_label': skipped_comments,
+            },
         }, indent=2),
         mimetype='application/json',
         headers={'Content-Disposition': f'attachment;filename={filename}'}
@@ -481,42 +571,52 @@ def _run_simulation_for_study(study):
         for iteration in range(study.n_iterations):
             engine.step(iteration)
 
-        # Save simulation run
+        # Save simulation run — capture the engine's actual state, which
+        # includes every message (post) it generated during the loop above.
+        state = engine.get_simulation_state()
         sim_run = SimulationRun(
             condition  = condition,
             bias       = bias,
             study_config_id = study.id,
-            state_json = json.dumps({
-                'agents': [a.to_dict() for a in agents],
-                'network': network.to_dict() if hasattr(network, 'to_dict') else {},
-            })
+            state_json = json.dumps(state)
         )
         db.session.add(sim_run)
         db.session.flush()
 
-        # Save bot posts
+        # Save bot posts — read from state['messages'], which is what
+        # engine.step() actually populates (see simulation/engine.py's
+        # self.all_messages). The previous version of this loop read from
+        # agent.posts instead, an attribute that is never assigned anywhere
+        # in the codebase, so it always iterated zero times: every
+        # simulation launched from the dashboard silently saved NO real
+        # bot-generated posts at all, only injected seed content (below)
+        # ever made it into the database. This matches the same working
+        # pattern run_simulation.py's CLI entrypoint already used.
+        import uuid as _post_uuid
         saved = 0
-        for agent in agents:
-            for post in getattr(agent, 'posts', []):
-                bp = BotPost(
-                    simulation_run_id    = sim_run.id,
-                    author_id            = agent.agent_id,
-                    author_username      = agent.username,
-                    author_opinion       = agent.opinion,
-                    author_stance        = 'pro' if agent.opinion > 0.1 else ('contra' if agent.opinion < -0.1 else 'neutral'),
-                    author_is_influencer = agent.is_influencer,
-                    author_personality   = getattr(agent, 'personality', ''),
-                    author_biography     = getattr(agent, 'biography', ''),
-                    content              = post.get('content', ''),
-                    timestamp            = datetime.utcnow(),
-                    iteration            = post.get('iteration', 0),
-                    likes    = post.get('likes', 0),
-                    comments = post.get('comments', 0),
-                    reposts  = post.get('reposts', 0),
-                    comment_list_json = json.dumps(post.get('comments_list', [])),
-                )
-                db.session.add(bp)
-                saved += 1
+        agents_by_id = {a['id']: a for a in state.get('agents', [])}
+        for msg in state.get('messages', []):
+            author = agents_by_id.get(msg.get('author_id'), {})
+            bp = BotPost(
+                id                   = msg.get('id') or str(_post_uuid.uuid4()),
+                simulation_run_id    = sim_run.id,
+                author_id            = msg.get('author_id', ''),
+                author_username      = msg.get('author_username', ''),
+                author_opinion       = msg.get('author_opinion', 0.0),
+                author_stance        = msg.get('author_stance', 'neutral'),
+                author_is_influencer = msg.get('author_is_influencer', False),
+                author_personality   = author.get('personality', ''),
+                author_biography     = author.get('biography', ''),
+                content              = msg.get('content', ''),
+                timestamp            = datetime.utcnow(),
+                iteration            = msg.get('iteration', 0),
+                likes    = msg.get('likes', 0),
+                comments = msg.get('comments', 0),
+                reposts  = msg.get('reposts', 0),
+                comment_list_json = json.dumps(msg.get('comment_list', [])),
+            )
+            db.session.add(bp)
+            saved += 1
 
         # Inject researcher seed posts
         if seed_posts:
@@ -607,7 +707,7 @@ def _study_summary(study):
         'n_iterations':  study.n_iterations,
         'status':        study.status,
         'participant_link': study.participant_link,
-        'participant_count': Participant.query.count(),
+        'participant_count': Participant.query.filter_by(study_config_id=study.id).count(),
         'created_at':    study.created_at.isoformat(),
     }
 
